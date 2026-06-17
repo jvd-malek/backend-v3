@@ -1,0 +1,5 @@
+.opencode/*
+opencode.json
+opencode.example.json
+node_modules/
+.env

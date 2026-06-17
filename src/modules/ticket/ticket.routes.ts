@@ -1,0 +1,16 @@
+import { FastifyInstance } from 'fastify';
+import { TicketController } from './ticket.controller';
+import { TicketService } from './ticket.service';
+import { verifyJWT } from '../../middlewares/auth';
+import { isAdmin } from '../../middlewares/isAdmin';
+
+export async function ticketRoutes(fastify: FastifyInstance) {
+    const service = new TicketService();
+    const controller = new TicketController(service);
+
+    fastify.get('/', { preHandler: [verifyJWT], schema: { tags: ['Tickets'] } }, controller.list.bind(controller) as any);
+    fastify.post('/', { preHandler: [verifyJWT], schema: { tags: ['Tickets'] } }, controller.create.bind(controller) as any);
+    fastify.get('/:id', { preHandler: [verifyJWT], schema: { tags: ['Tickets'] } }, controller.getById.bind(controller) as any);
+    fastify.patch('/:id/status', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Tickets'] } }, controller.updateStatus.bind(controller) as any);
+    fastify.post('/:id/messages', { preHandler: [verifyJWT], schema: { tags: ['Tickets'] } }, controller.addMessage.bind(controller) as any);
+}
