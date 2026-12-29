@@ -5,7 +5,6 @@ export async function verifyJWT(
   reply: FastifyReply
 ): Promise<void> {
   try {
-    console.log(request);
     await request.jwtVerify();
   } catch {
     reply.status(401).send({
@@ -14,4 +13,12 @@ export async function verifyJWT(
       message: 'Invalid or expired token',
     });
   }
+}
+
+export async function optionalJWT(request: FastifyRequest, reply: FastifyReply) {
+    try {
+        await request.jwtVerify();
+    } catch {
+        // توکن نبود یا نامعتبر بود — مهم نیست، ادامه بده
+    }
 }

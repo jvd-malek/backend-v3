@@ -1,6 +1,8 @@
-# Rang Negar API
+# Negar API
 
-REST API for the Rang Negar educational platform built with **Fastify 5**, **TypeScript**, **Drizzle ORM**, and **PostgreSQL**.
+REST API for dual-platform art education & marketplace — supports **neynegar** and **naghshnegar** under a shared authentication system with **multi-project data isolation**.
+
+Built with **Fastify 5**, **TypeScript**, **Drizzle ORM**, and **PostgreSQL**.
 
 ## Tech Stack
 
@@ -18,6 +20,30 @@ REST API for the Rang Negar educational platform built with **Fastify 5**, **Typ
 | File Upload | `@fastify/multipart`, local storage via `@fastify/static` |
 | Docs | Swagger / OpenAPI (`@fastify/swagger` + `@fastify/swagger-ui`) |
 
+## Multi-Project Architecture
+
+The API serves **two independent platforms** (neynegar.com & naghshnegar.com) from a single backend with full data isolation.
+
+### How It Works
+
+1. **`projects` table** stores each platform as a row (slug, name, frontendUrl, logo, isActive)
+2. **Every project-scoped request** must include the `X-Project-Slug` header:
+   - `X-Project-Slug: neynegar`
+   - `X-Project-Slug: naghshnegar`
+3. **`resolveProject` middleware** reads the header, looks up the project, and decorates `request.project` with `{ id, slug, name, frontendUrl }`
+4. All scoped routes (courses, articles, products, categories, orders, etc.) filter by `projectId`
+5. **Users are shared** across both platforms; roles are per-project via `instructor_projects`
+
+### Project-Scoped Tables
+
+The following entities have a `projectId` column and are fully isolated:
+`courses`, `articles`, `products`, `categories`, `subscriptions`, `coupons`, `orders`, `carts`, `tickets`, `notifications`
+
+### Admin Access
+
+- `admin` role has **global access** across all projects
+- `instructor` role is scoped — must be assigned via `instructor_projects` table
+
 ## Quick Start
 
 ```bash
@@ -31,6 +57,9 @@ cp .env.example .env
 # Generate and run migrations
 npm run db:generate
 npm run db:migrate
+
+# Seed projects (neynegar + naghshnegar)
+npx tsx src/db/seed-projects.ts
 
 # Start development server
 npm run dev
@@ -50,7 +79,8 @@ src/
 │   └── schema/                       # Database schemas (30 tables)
 ├── middlewares/
 │   ├── auth.ts                       # JWT verification
-│   └── isAdmin.ts                    # Admin role guard
+│   ├── isAdmin.ts                    # Admin role guard
+│   └── resolveProject.ts             # X-Project-Slug → request.project
 ├── modules/
 │   ├── auth/                         # OTP login, password login, me
 │   ├── user/                         # User CRUD, roles, instructor profiles
@@ -79,14 +109,16 @@ src/
     └── upload.ts                     # Multipart file upload handling
 ```
 
-## Database Schema (30 Tables)
+## Database Schema (32 Tables)
 
 ### Core
-- `users` — Students, instructors, admins
+- `users` — Students, instructors, admins (shared across platforms)
 - `instructor_profiles` — Extended instructor info
 - `otps` — SMS verification codes
-- `categories` — Nested category tree (self-referencing)
-- `subscriptions` — Subscription plans
+- `projects` — Platform definitions (neynegar / naghshnegar)
+- `instructor_projects` — Instructor-to-project assignment (per-project role gating)
+- `categories` — Nested category tree (self-referencing, per-project)
+- `subscriptions` — Subscription plans (per-project)
 - `user_subscriptions` — User subscription records
 
 ### Courses
@@ -106,11 +138,11 @@ src/
 - `inventory_logs` — Stock change audit trail
 
 ### Commerce
-- `carts` — User shopping carts (1 per user)
+- `carts` — User shopping carts (1 per user per project, composite unique userId+projectId)
 - `cart_items` — Cart line items (courses, products, subscriptions)
-- `orders` — Orders with ZarinPal + manual payment support
+- `orders` — Orders with ZarinPal + manual payment support (per-project)
 - `order_items` — Order line items
-- `coupons` — Discount coupons with targeting and usage limits
+- `coupons` — Discount coupons with targeting and usage limits (per-project)
 - `coupon_usages` — Coupon usage audit
 
 ### Engagement
@@ -319,6 +351,23 @@ src/
 
 All protected endpoints require: `Authorization: Bearer <token>`
 
+## Multi-Project Header
+
+**Every request to a project-scoped endpoint** must include:
+```
+X-Project-Slug: neynegar
+```
+or
+```
+X-Project-Slug: naghshnegar
+```
+
+Without this header, the API returns `400 Bad Request: Project not found`.
+
+Project-scoped endpoints include all routes under: `/api/courses`, `/api/articles`, `/api/products`, `/api/categories`, `/api/cart`, `/api/orders`, `/api/coupons`, `/api/subscriptions`, `/api/tickets`, `/api/notifications`, `/api/admin`, `/api/search`
+
+Auth routes (`/api/auth`) and user routes (`/api/users`) are **not** project-scoped (users are shared).
+
 ## Payment Flow (ZarinPal)
 
 1. `POST /api/orders` with `paymentMethod: "zarinpal"` → returns `paymentURL`
@@ -364,6 +413,9 @@ After each purchase, `showStock` decreases. When `showStock` reaches 0 and `stoc
 | `FRONTEND_URL` | Frontend URL for payment redirects |
 | `SMS_USERNAME` | ippanel (Faraz) username |
 | `SMS_PASSWORD` | ippanel (Faraz) password |
+| `FRONTEND_URL` | Legacy frontend URL (fallback for payment redirects) |
+| `NEYNEGAR_FRONTEND_URL` | Neynegar frontend URL (used in seed script) |
+| `NAGHSHNEGAR_FRONTEND_URL` | Naghshnegar frontend URL (used in seed script) |
 | `SMS_FROM` | Sender number (default: `3000505`) |
 | `SMS_PATTERN_CODE` | ippanel OTP pattern code |
 | `ZARINPAL_MERCHANT_ID` | ZarinPal merchant ID |

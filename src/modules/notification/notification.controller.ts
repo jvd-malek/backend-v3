@@ -7,7 +7,8 @@ export class NotificationController {
   async getUnreadCount(request: FastifyRequest, reply: FastifyReply) {
     try {
       const user = request.user;
-      const result = await this.notificationService.getUnreadCount(user.id);
+      const projectId = request.project?.id as string;
+      const result = await this.notificationService.getUnreadCount(user.id, projectId);
       return reply.send(result);
     } catch (error) {
       request.log.error(error);
@@ -18,9 +19,10 @@ export class NotificationController {
   async list(request: FastifyRequest<{ Querystring: { page?: string; limit?: string } }>, reply: FastifyReply) {
     try {
       const user = request.user;
+      const projectId = request.project?.id as string;
       const page = parseInt(request.query.page || '1', 10);
       const limit = parseInt(request.query.limit || '20', 10);
-      const result = await this.notificationService.list(user.id, page, limit);
+      const result = await this.notificationService.list(user.id, projectId, page, limit);
       return reply.send(result);
     } catch (error) {
       request.log.error(error);
@@ -41,7 +43,8 @@ export class NotificationController {
 
   async broadcast(request: FastifyRequest<{ Body: { title: string; body: string; type: string; targetType?: string; targetId?: string } }>, reply: FastifyReply) {
     try {
-      const result = await this.notificationService.broadcast(request.body);
+      const projectId = request.project?.id as string;
+      const result = await this.notificationService.broadcast({ ...request.body, projectId });
       return reply.send(result);
     } catch (error) {
       request.log.error(error);

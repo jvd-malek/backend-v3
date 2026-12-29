@@ -3,7 +3,13 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { FastifyRequest } from 'fastify';
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ALLOWED_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 export interface UploadResult {

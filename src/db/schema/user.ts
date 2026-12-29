@@ -6,6 +6,7 @@ import {
   text,
   timestamp,
   pgEnum,
+  integer,
 } from 'drizzle-orm/pg-core';
 
 export const roleEnum = pgEnum('user_role', ['student', 'instructor', 'admin']);
@@ -26,6 +27,7 @@ export const users = pgTable('users', {
   postalCode: varchar('postal_code', { length: 20 }),
   pushToken: text('push_token'),
   isEmailSubscribed: boolean('is_email_subscribed').default(false),
+  totalPurchase: integer('total_purchase').default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

@@ -1,15 +1,24 @@
 import { db } from '../../db/index';
 import { users, instructorProfiles } from '../../db/schema/index';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql, or, ilike } from 'drizzle-orm';
 
 export class UserService {
-    async listUsers(query: { role?: string; page: number; limit: number }) {
+    async listUsers(query: { role?: string; page: number; limit: number; search?: string; }) {
         const page = query.page || 1;
         const limit = query.limit || 10;
         const offset = (page - 1) * limit;
 
         const conditions = [];
         if (query.role) conditions.push(eq(users.role, query.role as any));
+        if (query.search && query.search.trim()) {
+            const term = `%${query.search.trim()}%`;
+            conditions.push(
+                or(
+                    ilike(users.name, term),
+                    ilike(users.phone, term)
+                )
+            );
+        }
         const where = conditions.length > 0 ? and(...conditions) : undefined;
 
         const [data, countResult] = await Promise.all([
@@ -23,11 +32,11 @@ export class UserService {
                 isEmailSubscribed: users.isEmailSubscribed,
                 createdAt: users.createdAt,
             })
-            .from(users)
-            .where(where)
-            .limit(limit)
-            .offset(offset)
-            .orderBy(users.createdAt),
+                .from(users)
+                .where(where)
+                .limit(limit)
+                .offset(offset)
+                .orderBy(users.createdAt),
             db.select({ count: sql<number>`count(*)` }).from(users).where(where),
         ]);
 

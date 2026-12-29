@@ -6,14 +6,19 @@ import {
   integer,
   boolean,
   timestamp,
+  unique,
+  doublePrecision,
 } from 'drizzle-orm/pg-core';
 import { users } from './user';
 import { categories } from './category';
+import { projects } from './project';
+import { styles } from './style';
 
 export const articles = pgTable('articles', {
   id: uuid('id').defaultRandom().primaryKey(),
+  projectId: uuid('project_id').notNull().references(() => projects.id),
   title: varchar('title', { length: 255 }).notNull(),
-  slug: varchar('slug', { length: 255 }).unique().notNull(),
+  slug: varchar('slug', { length: 255 }).notNull(),
   description: text('description').notNull(),
   authorId: uuid('author_id')
     .notNull()
@@ -25,6 +30,11 @@ export const articles = pgTable('articles', {
   views: integer('views').default(0),
   readTime: integer('read_time').notNull(),
   isPublished: boolean('is_published').default(false),
+  rating: doublePrecision('rating').default(0),
+  ratingCount: integer('rating_count').default(0),
+  styleId: uuid('style_id').references(() => styles.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+}, (t) => ({
+  uq: unique('uq_articles_project_slug').on(t.projectId, t.slug),
+}));

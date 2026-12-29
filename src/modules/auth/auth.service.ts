@@ -3,10 +3,10 @@ import { users, otps, instructorProfiles } from '../../db/schema/index';
 import { eq, and, gt, gte, sql } from 'drizzle-orm';
 import { generateOTP, getOTPExpiry, sendSMS } from '../../utils/otp';
 import { comparePassword } from '../../utils/hash';
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyReply } from 'fastify';
 
 export class AuthService {
-  constructor(private fastify: FastifyInstance) {}
+  constructor(private fastify: FastifyInstance) { }
 
   async sendOtp(phone: string) {
     // Clean old OTPs for this phone
@@ -41,14 +41,15 @@ export class AuthService {
     const expiresAt = getOTPExpiry();
 
     await db.insert(otps).values({ phone, code, expiresAt });
+    console.log(code);
 
     // Placeholder SMS
-    await sendSMS(phone, code);
+    // await sendSMS(phone, code, "جواد");
 
     return { success: true, message: 'Verification code sent' };
   }
 
-  async verifyOtp(phone: string, code: string) {
+  async verifyOtp(phone: string, code: string, reply: FastifyReply) {
     const existingOtp = await db
       .select()
       .from(otps)
@@ -108,6 +109,14 @@ export class AuthService {
       role: user[0].role,
     });
 
+    reply.setCookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 30 * 24 * 60 * 60, // 7 روز
+      path: '/',
+    });
+
     return {
       success: true,
       data: {
@@ -125,7 +134,7 @@ export class AuthService {
     };
   }
 
-  async login(phone: string, password: string) {
+  async login(phone: string, password: string, reply: FastifyReply) {
     const [user] = await db
       .select()
       .from(users)
@@ -160,6 +169,14 @@ export class AuthService {
       role: user.role,
     });
 
+    reply.setCookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 30 * 24 * 60 * 60, // 7 روز
+      path: '/',
+    });
+
     return {
       success: true,
       data: {
@@ -174,6 +191,11 @@ export class AuthService {
         },
       },
     };
+  }
+
+  async logout(reply: FastifyReply) {
+    reply.clearCookie('token', { path: '/' });
+    return { success: true, message: 'Logged out successfully' };
   }
 
   async getMe(userId: string) {

@@ -59,4 +59,10 @@ export async function authRoutes(fastify: FastifyInstance) {
     },
     controller.getMe.bind(controller) as any
   );
+
+  fastify.post(
+    '/logout',
+    { preHandler: [verifyJWT], schema: { tags: ['Auth'] } },
+    controller.logout.bind(controller) as any
+  );
 }

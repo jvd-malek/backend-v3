@@ -5,15 +5,43 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1780687966505,
-      "tag": "0000_abnormal_the_anarchist",
+      "when": 1788601174752,
+      "tag": "0000_wandering_nova",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1780913322471,
-      "tag": "0001_absent_imperial_guard",
+      "when": 1788894545985,
+      "tag": "0001_cool_betty_brant",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788942973534,
+      "tag": "0002_dear_jamie_braddock",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789396550873,
+      "tag": "0003_nifty_slayback",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789997433369,
+      "tag": "0004_old_quentin_quire",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790188109001,
+      "tag": "0005_motionless_guardsmen",
       "breakpoints": true
     }
   ]

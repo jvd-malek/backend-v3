@@ -2,23 +2,87 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import { CouponService } from './coupon.service';
 
 export class CouponController {
-    constructor(private couponService: CouponService) {}
+    constructor(private couponService: CouponService) { }
 
-    async validate(request: FastifyRequest<{ Body: { code: string; targetType?: string; targetId?: string } }>, reply: FastifyReply) {
+    // ── اعتبارسنجی کوپن ──
+    async validate(
+        request: FastifyRequest<{
+            Body: {
+                code: string;
+                targetType?: string;
+                targetId?: string;
+                originalPrice?: number;
+            };
+        }>,
+        reply: FastifyReply
+    ) {
         try {
             const user = request.user;
-            const result = await this.couponService.validate(request.body.code, user.id, request.body.targetType, request.body.targetId);
-            if (!result.success) return reply.status(400).send(result);
-            return reply.send(result);
+            const projectId = request.project?.id as string;
+
+            const result = await this.couponService.validate(
+                request.body.code,
+                projectId,
+                user.id,
+                request.body.targetType,
+                request.body.targetId
+            );
+
+            if (!result.success) {
+                return reply.status(400).send(result);
+            }
+
+            // ── محاسبه قیمت نهایی ──
+            let finalPrice = null;
+            let discountAmount = null;
+
+            if (result.data && request.body.originalPrice) {
+                finalPrice = this.couponService.calculateDiscountedPrice(
+                    request.body.originalPrice,
+                    result.data.discountType,
+                    result.data.discountValue
+                );
+                discountAmount = request.body.originalPrice - finalPrice;
+            }
+
+            return reply.send({
+                success: true,
+                data: {
+                    ...result.data,
+                    originalPrice: request.body.originalPrice,
+                    finalPrice,
+                    discountAmount,
+                },
+            });
         } catch (error) {
             request.log.error(error);
             return reply.status(500).send({ success: false, error: 'Internal server error' });
         }
     }
 
-    async create(request: FastifyRequest<{ Body: { code: string; discountPercent: number; userId?: string; targetType?: string; targetId?: string; maxUses?: number; expiresAt?: string } }>, reply: FastifyReply) {
+    // ── ایجاد کوپن ──
+    async create(
+        request: FastifyRequest<{
+            Body: {
+                code: string;
+                discountType: 'percent' | 'fixed';
+                discountValue: number;
+                userId?: string | null;
+                targetType?: string;
+                targetId?: string | null;
+                maxUses?: number;
+                maxUsesPerUser?: number;
+                expiresAt?: string;
+                conditions?: any;
+                description?: string;
+            };
+        }>,
+        reply: FastifyReply
+    ) {
         try {
-            const result = await this.couponService.create(request.body);
+            const projectId = request.project?.id as string;
+            const result = await this.couponService.create(projectId, request.body);
+            if (!result.success) return reply.status(400).send(result);
             return reply.status(201).send(result);
         } catch (error) {
             request.log.error(error);
@@ -26,19 +90,64 @@ export class CouponController {
         }
     }
 
-    async list(_request: FastifyRequest, reply: FastifyReply) {
+    // ── لیست کوپن‌ها ──
+    async list(
+        request: FastifyRequest<{
+            Querystring: {
+                isActive?: string;
+                code?: string;
+                page?: string;
+                limit?: string;
+            };
+        }>,
+        reply: FastifyReply
+    ) {
         try {
-            const result = await this.couponService.list();
+            const projectId = request.project?.id as string;
+            const page = parseInt(request.query.page || '1', 10);
+            const limit = parseInt(request.query.limit || '20', 10);
+            const isActive = request.query.isActive === 'true' ? true : request.query.isActive === 'false' ? false : undefined;
+
+            const result = await this.couponService.list(projectId, {
+                isActive,
+                code: request.query.code,
+                page,
+                limit,
+            });
+
             return reply.send(result);
         } catch (error) {
-            _request.log.error(error);
+            request.log.error(error);
             return reply.status(500).send({ success: false, error: 'Internal server error' });
         }
     }
 
-    async update(request: FastifyRequest<{ Params: { id: string }; Body: Partial<{ isActive: boolean; maxUses: number; expiresAt: string }> }>, reply: FastifyReply) {
+    // ── بروزرسانی کوپن ──
+    async update(
+        request: FastifyRequest<{
+            Params: { id: string };
+            Body: {
+                code?: string;
+                discountType?: 'percent' | 'fixed';
+                discountValue?: number;
+                userId?: string | null;
+                isActive?: boolean;
+                maxUses?: number;
+                maxUsesPerUser?: number;
+                expiresAt?: string | null;
+                conditions?: any;
+                description?: string;
+            };
+        }>,
+        reply: FastifyReply
+    ) {
         try {
-            const result = await this.couponService.update(request.params.id, request.body);
+            const projectId = request.project?.id as string;
+            const result = await this.couponService.update(
+                request.params.id,
+                projectId,
+                request.body
+            );
             if (!result.success) return reply.status(404).send(result);
             return reply.send(result);
         } catch (error) {
@@ -47,10 +156,17 @@ export class CouponController {
         }
     }
 
-    async remove(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
+    // ── حذف کوپن ──
+    async remove(
+        request: FastifyRequest<{ Params: { id: string } }>,
+        reply: FastifyReply
+    ) {
         try {
-            const result = await this.couponService.remove(request.params.id);
-            if (!result.success) return reply.status(404).send(result);
+            const projectId = request.project?.id as string;
+            const result = await this.couponService.remove(request.params.id, projectId);
+            if (!result.success) {
+                return reply.status(404).send(result);
+            }
             return reply.send(result);
         } catch (error) {
             request.log.error(error);

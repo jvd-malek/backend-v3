@@ -3,8 +3,10 @@ import { TicketController } from './ticket.controller';
 import { TicketService } from './ticket.service';
 import { verifyJWT } from '../../middlewares/auth';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { resolveProject } from '../../middlewares/resolveProject';
 
 export async function ticketRoutes(fastify: FastifyInstance) {
+    fastify.addHook('preHandler', resolveProject);
     const service = new TicketService();
     const controller = new TicketController(service);
 

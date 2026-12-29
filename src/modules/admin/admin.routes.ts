@@ -3,8 +3,10 @@ import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { verifyJWT } from '../../middlewares/auth';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { resolveProject } from '../../middlewares/resolveProject';
 
 export async function adminRoutes(fastify: FastifyInstance) {
+  fastify.addHook('preHandler', resolveProject);
   const service = new AdminService();
   const controller = new AdminController(service);
   const pre = [verifyJWT, isAdmin] as any;
@@ -19,4 +21,25 @@ export async function adminRoutes(fastify: FastifyInstance) {
   fastify.get('/reports/coupons', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.couponsReport.bind(controller) as any);
   fastify.get('/inventory/low-stock', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.lowStock.bind(controller) as any);
   fastify.post('/categories/:id/discount', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.applyCategoryDiscount.bind(controller) as any);
+
+  // ── جستجوی کاربر با شماره ──
+  fastify.get(
+    '/users/search',
+    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'] } },
+    controller.searchUsers.bind(controller) as any
+  );
+
+  // ── ثبت کاربر جدید ──
+  fastify.post(
+    '/users',
+    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'] } },
+    controller.createUser.bind(controller) as any
+  );
+
+  // ── ثبت سفارش دستی ──
+  fastify.post(
+    '/orders/manual',
+    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'] } },
+    controller.createManualOrder.bind(controller) as any
+  );
 }

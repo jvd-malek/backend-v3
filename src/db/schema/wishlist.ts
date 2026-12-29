@@ -10,6 +10,7 @@ export const wishlistTargetTypeEnum = pgEnum('wishlist_target_type', [
   'course',
   'article',
   'product',
+  "workshop"
 ]);
 
 export const wishlists = pgTable('wishlists', {

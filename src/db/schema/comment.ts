@@ -12,6 +12,7 @@ export const commentTargetTypeEnum = pgEnum('comment_target_type', [
   'course',
   'article',
   'product',
+  'workshop'
 ]);
 
 export const comments = pgTable('comments', {

@@ -3,8 +3,10 @@ import { CategoryController } from './category.controller';
 import { CategoryService } from './category.service';
 import { verifyJWT } from '../../middlewares/auth';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { resolveProject } from '../../middlewares/resolveProject';
 
 export async function categoryRoutes(fastify: FastifyInstance) {
+  fastify.addHook('preHandler', resolveProject);
   const categoryService = new CategoryService();
   const controller = new CategoryController(categoryService);
 

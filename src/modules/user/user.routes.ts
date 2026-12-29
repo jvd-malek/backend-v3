@@ -36,4 +36,10 @@ export async function userRoutes(fastify: FastifyInstance) {
     controller.updateRole.bind(controller) as any
   );
 
+  // PATCH /instructors/:id/profile — own profile or admin
+  fastify.patch(
+    '/instructors/:id/profile',
+    { preHandler: [verifyJWT] as any, schema: { tags: ['Users'] } },
+    controller.updateInstructorProfile.bind(controller) as any
+  );
 }

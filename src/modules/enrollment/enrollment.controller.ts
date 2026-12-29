@@ -10,7 +10,8 @@ export class EnrollmentController {
   ) {
     try {
       const user = request.user;
-      const result = await this.enrollmentService.enroll(user.id, request.body.courseId);
+      const projectId = request.project?.id as string;
+      const result = await this.enrollmentService.enroll(user.id, projectId, request.body.courseId);
       if (!result.success) return reply.status(400).send(result);
       return reply.status(201).send(result);
     } catch (error) {
@@ -22,7 +23,8 @@ export class EnrollmentController {
   async getMyEnrollments(request: FastifyRequest, reply: FastifyReply) {
     try {
       const user = request.user;
-      const result = await this.enrollmentService.getMyEnrollments(user.id);
+      const projectId = request.project?.id as string;
+      const result = await this.enrollmentService.getMyEnrollments(user.id, projectId);
       return reply.send(result);
     } catch (error) {
       request.log.error(error);

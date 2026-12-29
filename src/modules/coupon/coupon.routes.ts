@@ -3,8 +3,10 @@ import { CouponController } from './coupon.controller';
 import { CouponService } from './coupon.service';
 import { verifyJWT } from '../../middlewares/auth';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { resolveProject } from '../../middlewares/resolveProject';
 
 export async function couponRoutes(fastify: FastifyInstance) {
+    fastify.addHook('preHandler', resolveProject);
     const service = new CouponService();
     const controller = new CouponController(service);
 

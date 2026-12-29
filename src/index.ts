@@ -11,6 +11,7 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import formbody from '@fastify/formbody';
 
 // Routes
 import { authRoutes } from './modules/auth/auth.routes';
@@ -25,9 +26,6 @@ import { productRoutes } from './modules/product/product.routes';
 import { cartRoutes } from './modules/cart/cart.routes';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { notificationRoutes } from './modules/notification/notification.routes';
-import { verifyJWT } from './middlewares/auth';
-import { UserController } from './modules/user/user.controller';
-import { UserService } from './modules/user/user.service';
 import { commentRoutes } from './modules/comment/comment.routes';
 import { couponRoutes } from './modules/coupon/coupon.routes';
 import { faqRoutes } from './modules/faq/faq.routes';
@@ -35,6 +33,17 @@ import { ratingRoutes } from './modules/rating/rating.routes';
 import { subscriptionRoutes } from './modules/subscription/subscription.routes';
 import { ticketRoutes } from './modules/ticket/ticket.routes';
 import { wishlistRoutes } from './modules/wishlist/wishlist.routes';
+import { workshopRoutes } from './modules/workshop/workshop.routes';
+import { bannerRoutes } from './modules/banner/banner.routes';
+import { styleRoutes } from './modules/style/style.routes';
+import { instructorRoutes } from './modules/instructor/instructor.routes';
+import { assessmentRoutes } from './modules/assessment/assessment.routes';
+import { paymentRoutes } from './modules/payment/payment.routes';
+import { orderRoutes } from './modules/order/order.routes';
+
+// ── Cron Jobs ──
+import './cron/subscription.cron';
+import './cron/notification.cron';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,6 +56,8 @@ async function buildApp() {
       },
     },
   });
+
+  await app.register(formbody);
 
   // ── Security ──
   await app.register(helmet, { contentSecurityPolicy: false });
@@ -105,6 +116,9 @@ async function buildApp() {
     root: uploadsPath,
     prefix: '/uploads/',
     decorateReply: false,
+    setHeaders: (res) => {
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
   });
 
   // ── Swagger ──
@@ -153,15 +167,13 @@ async function buildApp() {
       await api.register(subscriptionRoutes, { prefix: '/subscriptions' });
       await api.register(ticketRoutes, { prefix: '/tickets' });
       await api.register(wishlistRoutes, { prefix: '/wishlist' });
-
-      // PATCH /instructors/:id/profile — own profile or admin
-      const userService = new UserService();
-      const userController = new UserController(userService);
-      api.patch(
-        '/instructors/:id/profile',
-        { preHandler: [verifyJWT] },
-        userController.updateInstructorProfile.bind(userController) as any
-      );
+      await api.register(workshopRoutes, { prefix: '/workshops' });
+      await api.register(bannerRoutes, { prefix: '/banners' });
+      await api.register(styleRoutes, { prefix: '/styles' });
+      await api.register(instructorRoutes, { prefix: '/instructors' });
+      await api.register(assessmentRoutes, { prefix: '/assessments' });
+      await api.register(paymentRoutes, { prefix: '' });
+      await api.register(orderRoutes, { prefix: '/orders' });
     },
     { prefix: '/api' }
   );
@@ -180,7 +192,7 @@ async function buildApp() {
 const start = async () => {
   try {
     const app = await buildApp();
-    const port = parseInt(process.env.PORT || '3001', 10);
+    const port = parseInt(process.env.PORT || '3010', 10);
 
     await app.listen({ port, host: '0.0.0.0' });
     console.log(`🚀 Server running on http://localhost:${port}`);

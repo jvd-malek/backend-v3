@@ -7,6 +7,7 @@ import {
   pgEnum,
 } from 'drizzle-orm/pg-core';
 import { users } from './user';
+import { projects } from './project';
 
 export const notificationTypeEnum = pgEnum('notification_type', [
   'order',
@@ -14,10 +15,15 @@ export const notificationTypeEnum = pgEnum('notification_type', [
   'system',
   'ticket',
   'subscription',
+  'coupon',
+  'enrollment',
+  'workshop',
+  'comment',
 ]);
 
 export const notifications = pgTable('notifications', {
   id: uuid('id').defaultRandom().primaryKey(),
+  projectId: uuid('project_id').references(() => projects.id),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
   title: varchar('title', { length: 255 }).notNull(),
   body: text('body').notNull(),

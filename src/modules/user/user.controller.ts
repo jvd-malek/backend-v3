@@ -3,13 +3,13 @@ import { UserService } from './user.service';
 import { parseMultipartForm } from '../../utils/upload';
 
 export class UserController {
-    constructor(private userService: UserService) {}
+    constructor(private userService: UserService) { }
 
-    async listUsers(request: FastifyRequest<{ Querystring: { role?: string; page?: string; limit?: string } }>, reply: FastifyReply) {
+    async listUsers(request: FastifyRequest<{ Querystring: { role?: string; page?: string; limit?: string; search?: string; } }>, reply: FastifyReply) {
         try {
             const page = parseInt(request.query.page || '1', 10);
             const limit = parseInt(request.query.limit || '10', 10);
-            const result = await this.userService.listUsers({ role: request.query.role, page, limit });
+            const result = await this.userService.listUsers({ role: request.query.role, page, limit, search: request.query.search, });
             return reply.send(result);
         } catch (error) {
             request.log.error(error);

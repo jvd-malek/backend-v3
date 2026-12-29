@@ -6,6 +6,7 @@ import {
   pgEnum,
 } from 'drizzle-orm/pg-core';
 import { users } from './user';
+import { projects } from './project';
 
 export const ticketStatusEnum = pgEnum('ticket_status', [
   'open',
@@ -21,6 +22,7 @@ export const ticketPriorityEnum = pgEnum('ticket_priority', [
 
 export const tickets = pgTable('tickets', {
   id: uuid('id').defaultRandom().primaryKey(),
+  projectId: uuid('project_id').notNull().references(() => projects.id),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),

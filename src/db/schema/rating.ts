@@ -11,6 +11,7 @@ export const ratingTargetTypeEnum = pgEnum('rating_target_type', [
   'course',
   'product',
   'article',
+  'workshop'
 ]);
 
 export const ratings = pgTable('ratings', {

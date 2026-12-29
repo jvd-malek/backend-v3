@@ -3,8 +3,10 @@ import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
 import { verifyJWT } from '../../middlewares/auth';
 import { isAdmin } from '../../middlewares/isAdmin';
+import { resolveProject } from '../../middlewares/resolveProject';
 
 export async function notificationRoutes(fastify: FastifyInstance) {
+  fastify.addHook('preHandler', resolveProject);
   const service = new NotificationService();
   const controller = new NotificationController(service);
 

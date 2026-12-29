@@ -4,12 +4,13 @@ import { CategoryService } from './category.service';
 export class CategoryController {
   constructor(private categoryService: CategoryService) {}
 
-  async getTree(_request: FastifyRequest, reply: FastifyReply) {
+  async getTree(request: FastifyRequest, reply: FastifyReply) {
     try {
-      const result = await this.categoryService.getTree();
+      const projectId = request.project?.id as string;
+      const result = await this.categoryService.getTree(projectId);
       return reply.send(result);
     } catch (error) {
-      _request.log.error(error);
+      request.log.error(error);
       return reply.status(500).send({ success: false, error: 'Internal server error' });
     }
   }
@@ -19,7 +20,8 @@ export class CategoryController {
     reply: FastifyReply
   ) {
     try {
-      const result = await this.categoryService.getById(request.params.id);
+      const projectId = request.project?.id as string;
+      const result = await this.categoryService.getById(request.params.id, projectId);
       if (!result.success) return reply.status(404).send(result);
       return reply.send(result);
     } catch (error) {
@@ -35,7 +37,8 @@ export class CategoryController {
     reply: FastifyReply
   ) {
     try {
-      const result = await this.categoryService.create(request.body);
+      const projectId = request.project?.id as string;
+      const result = await this.categoryService.create({ ...request.body, projectId });
       return reply.status(201).send(result);
     } catch (error) {
       request.log.error(error);
@@ -51,7 +54,8 @@ export class CategoryController {
     reply: FastifyReply
   ) {
     try {
-      const result = await this.categoryService.update(request.params.id, request.body);
+      const projectId = request.project?.id as string;
+      const result = await this.categoryService.update(request.params.id, projectId, request.body);
       if (!result.success) return reply.status(404).send(result);
       return reply.send(result);
     } catch (error) {
@@ -65,7 +69,8 @@ export class CategoryController {
     reply: FastifyReply
   ) {
     try {
-      const result = await this.categoryService.remove(request.params.id);
+      const projectId = request.project?.id as string;
+      const result = await this.categoryService.remove(request.params.id, projectId);
       if (!result.success) return reply.status(400).send(result);
       return reply.send(result);
     } catch (error) {

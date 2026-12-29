@@ -2,8 +2,10 @@ import { FastifyInstance } from 'fastify';
 import { CartController } from './cart.controller';
 import { CartService } from './cart.service';
 import { verifyJWT } from '../../middlewares/auth';
+import { resolveProject } from '../../middlewares/resolveProject';
 
 export async function cartRoutes(fastify: FastifyInstance) {
+  fastify.addHook('preHandler', resolveProject);
   const service = new CartService();
   const controller = new CartController(service);
 
@@ -11,5 +13,7 @@ export async function cartRoutes(fastify: FastifyInstance) {
   fastify.post('/items', { preHandler: [verifyJWT], schema: { tags: ['Cart'] } }, controller.addItem.bind(controller) as any);
   fastify.post('/merge', { preHandler: [verifyJWT], schema: { tags: ['Cart'] } }, controller.mergeItems.bind(controller) as any);
   fastify.delete('/items/:itemId', { preHandler: [verifyJWT], schema: { tags: ['Cart'] } }, controller.removeItem.bind(controller) as any);
+  fastify.delete('/products/:productId', { preHandler: [verifyJWT], schema: { tags: ['Cart'] } }, controller.removeProduct.bind(controller) as any);
+  fastify.patch('/items/:itemId', { preHandler: [verifyJWT], schema: { tags: ['Cart'] } }, controller.updateQuantity.bind(controller) as any);
   fastify.delete('/', { preHandler: [verifyJWT], schema: { tags: ['Cart'] } }, controller.clearCart.bind(controller) as any);
 }

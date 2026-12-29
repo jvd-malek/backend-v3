@@ -1,13 +1,14 @@
 import {
   pgTable,
   uuid,
-  varchar,
   text,
   integer,
   boolean,
   timestamp,
   pgEnum,
+  unique
 } from 'drizzle-orm/pg-core';
+import { projects } from './project';
 
 export const faqTargetTypeEnum = pgEnum('faq_target_type', [
   'course',
@@ -18,6 +19,7 @@ export const faqTargetTypeEnum = pgEnum('faq_target_type', [
 
 export const faqs = pgTable('faqs', {
   id: uuid('id').defaultRandom().primaryKey(),
+  projectId: uuid('project_id').notNull().references(() => projects.id),
   question: text('question').notNull(),
   answer: text('answer').notNull(),
   targetType: faqTargetTypeEnum('target_type').notNull(),

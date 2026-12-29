@@ -1,6 +1,6 @@
 import { db } from '../../db/index';
-import { ratings, courses, products, articles } from '../../db/schema/index';
-import { eq, and, sql, avg } from 'drizzle-orm';
+import { ratings, courses, products, articles, workshops } from '../../db/schema/index';
+import { eq, and, sql } from 'drizzle-orm';
 
 export class RatingService {
     async get(targetType: string, targetId: string) {
@@ -64,7 +64,7 @@ export class RatingService {
         return { success: true, data: created };
     }
 
-    // آپدیت میانگین امتیاز روی مدل اصلی
+    // ── آپدیت میانگین امتیاز روی مدل اصلی ──
     private async syncRating(targetType: string, targetId: string) {
         const [result] = await db
             .select({
@@ -85,9 +85,17 @@ export class RatingService {
                 .set({ rating: average, ratingCount: count })
                 .where(eq(courses.id, targetId));
         } else if (targetType === 'product') {
-            // اگه بعداً rating به product اضافه شد
+            await db.update(products)
+                .set({ rating: average, ratingCount: count })
+                .where(eq(products.id, targetId));
         } else if (targetType === 'article') {
-            // اگه بعداً rating به article اضافه شد
+            await db.update(articles)
+                .set({ rating: average, ratingCount: count })
+                .where(eq(articles.id, targetId));
+        } else if (targetType === 'workshop') {
+            await db.update(workshops)
+                .set({ rating: average, ratingCount: count })
+                .where(eq(workshops.id, targetId));
         }
     }
 }
