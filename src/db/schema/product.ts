@@ -11,7 +11,6 @@ import {
   index,
 } from 'drizzle-orm/pg-core';
 import { categories } from './category.js';
-import { projects } from './project.js';
 
 export const productConditionEnum = pgEnum('product_condition', [
   'new',
@@ -29,7 +28,6 @@ export const productStatusEnum = pgEnum('product_status', [
 
 export const products = pgTable('products', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   title: varchar('title', { length: 255 }).notNull(),
   slug: varchar('slug', { length: 255 }).notNull(),
   description: text('description').notNull(),
@@ -52,6 +50,6 @@ export const products = pgTable('products', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
-  uq: unique('uq_products_project_slug').on(t.projectId, t.slug),
+  uq: unique('uq_products_slug').on(t.slug),
   totalStockIdx: index('idx_products_total_stock').on(t.totalStock),
 }));

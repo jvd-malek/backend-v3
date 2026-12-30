@@ -15,14 +15,11 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-
     const result = await this.instructorService.list({
       page,
       limit,
-      projectId,
       search: request.query.search,
     });
 
@@ -34,8 +31,7 @@ export class InstructorController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.instructorService.getById(request.params.id, projectId);
+    const result = await this.instructorService.getById(request.params.id);
     if (!result.success) {
       return reply.status(404).send(result);
     }
@@ -62,12 +58,9 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
-
     const result = await this.instructorService.getFullContent(
       request.params.id,
-      projectId,
       limit
     );
 
@@ -85,12 +78,9 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
-
     const result = await this.instructorService.getCourses(
       request.params.id,
-      projectId,
       limit
     );
 
@@ -105,12 +95,9 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
-
     const result = await this.instructorService.getWorkshops(
       request.params.id,
-      projectId,
       limit
     );
 
@@ -125,12 +112,9 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
-
     const result = await this.instructorService.getArticles(
       request.params.id,
-      projectId,
       limit
     );
 

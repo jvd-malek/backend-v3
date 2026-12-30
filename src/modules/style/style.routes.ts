@@ -3,10 +3,8 @@ import { StyleController } from './style.controller.js';
 import { StyleService } from './style.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function styleRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
   const service = new StyleService();
   const controller = new StyleController(service);
 

@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
   orders, orderItems,
@@ -16,8 +17,8 @@ export class AdminService {
   private bannerService = new BannerService();
 
   // ── Sales Report ──
-  async getSalesReport(projectId: string, from?: string, to?: string, page = 1, limit = 10) {
-    const conditions = [eq(orders.projectId, projectId)];
+  async getSalesReport(from?: string, to?: string, page = 1, limit = 10) {
+    const conditions: SQL[] = [];
     if (from) conditions.push(gte(orders.createdAt, new Date(from)));
     if (to) conditions.push(lte(orders.createdAt, new Date(to)));
 
@@ -48,7 +49,7 @@ export class AdminService {
 
     // ── 🆕 سفارشات به تفکیک وضعیت (همه وضعیت‌ها، برای نمودار) ──
     // نکته: اینجا فیلتر نمی‌کنیم چون نمودار همه وضعیت‌ها رو نشون می‌ده
-    const statusConditions = [eq(orders.projectId, projectId)];
+    const statusConditions: SQL[] = [];
     if (from) statusConditions.push(gte(orders.createdAt, new Date(from)));
     if (to) statusConditions.push(lte(orders.createdAt, new Date(to)));
     const statusWhere = and(...statusConditions);
@@ -84,7 +85,7 @@ export class AdminService {
       .groupBy(orders.paymentMethod);
 
     // ── لیست سفارشات (همه، بدون فیلتر) ──
-    const listWhere = and(...statusConditions);   // ← فقط project + date
+    const listWhere = and(...statusConditions);
     const offset = (page - 1) * limit;
     const orderList = await db
       .select()
@@ -124,8 +125,8 @@ export class AdminService {
   }
 
   // ── Enrollments Report ──
-  async getEnrollmentsReport(projectId: string, from?: string, to?: string, courseId?: string) {
-    const conditions = [eq(courses.projectId, projectId)];
+  async getEnrollmentsReport(from?: string, to?: string, courseId?: string) {
+    const conditions: SQL[] = [];
     if (from) conditions.push(gte(enrollments.enrolledAt, new Date(from)));
     if (to) conditions.push(lte(enrollments.enrolledAt, new Date(to)));
     if (courseId) conditions.push(eq(enrollments.courseId, courseId));
@@ -172,8 +173,8 @@ export class AdminService {
   }
 
   // ── Inventory Report ──
-  async getInventoryReport(projectId: string, productId?: string, type?: string, from?: string, to?: string) {
-    const conditions = [eq(products.projectId, projectId)];
+  async getInventoryReport(productId?: string, type?: string, from?: string, to?: string) {
+    const conditions: SQL[] = [];
     if (productId) conditions.push(eq(inventoryLogs.productId, productId));
     if (type) conditions.push(eq(inventoryLogs.type, type as any));
     if (from) conditions.push(gte(inventoryLogs.createdAt, new Date(from)));
@@ -265,7 +266,7 @@ export class AdminService {
   }
 
   // ── Top Courses ──
-  async getTopCourses(projectId: string) {
+  async getTopCourses() {
     const data = await db
       .select({
         id: courses.id,
@@ -274,14 +275,13 @@ export class AdminService {
         rating: courses.rating,
       })
       .from(courses)
-      .where(eq(courses.projectId, projectId))
       .orderBy(desc(courses.enrollmentCount))
       .limit(10);
     return { success: true, data };
   }
 
   // ── Top Products ──
-  async getTopProducts(projectId: string) {
+  async getTopProducts() {
     const data = await db
       .select({
         id: orderItems.targetId,
@@ -289,7 +289,7 @@ export class AdminService {
       })
       .from(orderItems)
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .where(and(eq(orderItems.targetType, 'product'), eq(orders.projectId, projectId)))
+      .where(eq(orderItems.targetType, 'product'))
       .groupBy(orderItems.targetId)
       .orderBy(sql`count(*) desc`)
       .limit(10);
@@ -297,22 +297,21 @@ export class AdminService {
   }
 
   // ── Top Articles ──
-  async getTopArticles(projectId: string) {
+  async getTopArticles() {
     const data = await db
       .select({ id: articles.id, title: articles.title, views: articles.views })
       .from(articles)
-      .where(eq(articles.projectId, projectId))
       .orderBy(desc(articles.views))
       .limit(10);
     return { success: true, data };
   }
 
   // ── Coupons Report ──
-  async getCouponsReport(projectId: string) {
-    const totalCoupons = await db.select({ count: sql<number>`count(*)` }).from(coupons).where(eq(coupons.projectId, projectId));
+  async getCouponsReport() {
+    const totalCoupons = await db.select({ count: sql<number>`count(*)` }).from(coupons);
     const activeCoupons = await db
       .select({ count: sql<number>`count(*)` }).from(coupons)
-      .where(and(eq(coupons.isActive, true), eq(coupons.projectId, projectId)));
+      .where(eq(coupons.isActive, true));
     const totalUsed = await db.select({ count: sql<number>`count(*)` }).from(couponUsages);
     const topCoupons = await db
       .select({
@@ -323,7 +322,6 @@ export class AdminService {
       })
       .from(couponUsages)
       .innerJoin(coupons, eq(couponUsages.couponId, coupons.id))
-      .where(eq(coupons.projectId, projectId))
       .groupBy(couponUsages.couponId, coupons.code, coupons.description)
       .orderBy(sql`count(*) desc`)
       .limit(10);
@@ -340,22 +338,22 @@ export class AdminService {
   }
 
   // ── Low Stock ──
-  async getLowStock(projectId: string, threshold = 5) {
+  async getLowStock(threshold = 5) {
     const data = await db
       .select()
       .from(products)
-      .where(and(eq(products.projectId, projectId), lt(products.totalStock, threshold)))
+      .where(lt(products.totalStock, threshold))
       .orderBy(products.totalStock);
     return { success: true, data };
   }
 
   // ── Category Discount with Auto Banner ──
-  async applyCategoryDiscount(projectId: string, categoryId: string, discountPercent: number, expiresAt?: Date) {
+  async applyCategoryDiscount(categoryId: string, discountPercent: number, expiresAt?: Date) {
     // ── ۱. دریافت اطلاعات دسته‌بندی ──
     const [category] = await db
       .select()
       .from(categories)
-      .where(and(eq(categories.id, categoryId), eq(categories.projectId, projectId)))
+      .where(eq(categories.id, categoryId))
       .limit(1);
 
     if (!category) {
@@ -369,7 +367,7 @@ export class AdminService {
         discountPercent,
         discountExpiresAt: expiresAt || null,
       })
-      .where(and(eq(products.categoryId, categoryId), eq(products.projectId, projectId)));
+      .where(eq(products.categoryId, categoryId));
 
     // ── ۳. تعداد محصولات تخفیف‌دار ──
     const productCount = await db
@@ -377,7 +375,6 @@ export class AdminService {
       .from(products)
       .where(and(
         eq(products.categoryId, categoryId),
-        eq(products.projectId, projectId),
         sql`${products.discountPercent} IS NOT NULL`,
         sql`${products.discountPercent} > 0`
       ))
@@ -394,7 +391,6 @@ export class AdminService {
       position: 'home_top' as const,
       linkUrl: `/products?category=${categoryId}&hasDiscount=true`,
       expiresAt: expiresAt ? expiresAt.toISOString() : null,   // ← Date → ISO string
-      projectId,
     };
 
     await this.bannerService.create(bannerData);
@@ -479,7 +475,6 @@ export class AdminService {
   }
 
   async createManualOrder(
-    projectId: string,
     adminId: string,
     data: {
       userId: string;
@@ -500,7 +495,7 @@ export class AdminService {
     const orderService = new OrderService();
 
     // ── ساخت سفارش با paymentMethod: 'manual' ──
-    const result = await orderService.create(adminId, projectId, {
+    const result = await orderService.create(adminId, {
       items: data.items,
       paymentMethod: 'manual',
       address: data.address,

@@ -29,7 +29,6 @@ export interface ProductQuery {
     category?: string;
     condition?: string;
     status?: string;
-    projectId: string;
     minPrice?: number;
     maxPrice?: number;
     hasDiscount?: boolean;
@@ -66,7 +65,6 @@ interface CreateProductData {
     discountPercent?: number;
     discountExpiresAt?: Date;
     thumbnail?: string;
-    projectId: string;
     videoUrl?: string;
     videoTitle?: string;
     videoDescription?: string;
@@ -135,7 +133,7 @@ export class ProductService {
         const limit = query.limit || 10;
         const offset = (page - 1) * limit;
 
-        const conditions: SQL[] = [eq(products.projectId, query.projectId)];
+        const conditions: SQL[] = [];
 
         if (query.category) {
             const subCategoryIds = await this.getAllSubCategoryIds(query.category);
@@ -280,11 +278,11 @@ export class ProductService {
     // ──────────────────────────────────────────────
     // GET BY ID
     // ──────────────────────────────────────────────
-    async getById(id: string, projectId: string) {
+    async getById(id: string) {
         const [product] = await db
             .select()
             .from(products)
-            .where(and(eq(products.id, id), eq(products.projectId, projectId)))
+            .where(eq(products.id, id))
             .limit(1);
 
         if (!product) return { success: false, error: 'Product not found' };
@@ -321,16 +319,16 @@ export class ProductService {
     // ──────────────────────────────────────────────
     // GET BY SLUG
     // ──────────────────────────────────────────────
-    async getBySlug(slug: string, projectId: string) {
+    async getBySlug(slug: string) {
         const [product] = await db
             .select()
             .from(products)
-            .where(and(eq(products.slug, slug), eq(products.projectId, projectId)))
+            .where(eq(products.slug, slug))
             .limit(1);
 
         if (!product) return { success: false, error: 'Product not found' };
 
-        return this.getById(product.id, projectId);
+        return this.getById(product.id);
     }
 
     // ──────────────────────────────────────────────
@@ -393,7 +391,7 @@ export class ProductService {
             await this.recalcTotalStock(result.id);
 
             // ── برگرداندن محصول کامل ──
-            return this.getById(result.id, data.projectId);
+            return this.getById(result.id);
         } catch (error: any) {
             return { success: false, error: error.message || 'خطا در ایجاد محصول' };
         }
@@ -402,11 +400,11 @@ export class ProductService {
     // ──────────────────────────────────────────────
     // UPDATE (فقط فیلدهای محصول، نه variants)
     // ──────────────────────────────────────────────
-    async update(id: string, projectId: string, data: Partial<CreateProductData>) {
+    async update(id: string, data: Partial<CreateProductData>) {
         const [existing] = await db
             .select()
             .from(products)
-            .where(and(eq(products.id, id), eq(products.projectId, projectId)))
+            .where(eq(products.id, id))
             .limit(1);
 
         if (!existing) return { success: false, error: 'Product not found' };
@@ -423,10 +421,10 @@ export class ProductService {
     // ──────────────────────────────────────────────
     // REMOVE
     // ──────────────────────────────────────────────
-    async remove(id: string, projectId: string) {
+    async remove(id: string) {
         const [deleted] = await db
             .delete(products)
-            .where(and(eq(products.id, id), eq(products.projectId, projectId)))
+            .where(eq(products.id, id))
             .returning();
 
         if (!deleted) return { success: false, error: 'Product not found' };
@@ -437,11 +435,11 @@ export class ProductService {
     // VARIANTS — CRUD
     // ──────────────────────────────────────────────
 
-    async createVariant(productId: string, projectId: string, data: VariantInput) {
+    async createVariant(productId: string, data: VariantInput) {
         const [product] = await db
             .select()
             .from(products)
-            .where(and(eq(products.id, productId), eq(products.projectId, projectId)))
+            .where(eq(products.id, productId))
             .limit(1);
 
         if (!product) return { success: false, error: 'Product not found' };
@@ -449,7 +447,6 @@ export class ProductService {
         if (!data.options || data.options.length === 0) {
             return { success: false, error: 'حداقل یک option برای variant الزامی است' };
         }
-
         const result = await db.transaction(async (tx) => {
             const [variant] = await tx.insert(productVariants).values({
                 productId,
@@ -624,11 +621,11 @@ export class ProductService {
     // GET VARIANTS
     // ──────────────────────────────────────────────
 
-    async getVariants(productId: string, projectId: string) {
+    async getVariants(productId: string) {
         const [product] = await db
             .select()
             .from(products)
-            .where(and(eq(products.id, productId), eq(products.projectId, projectId)))
+            .where(eq(products.id, productId))
             .limit(1);
 
         if (!product) return { success: false, error: 'Product not found' };

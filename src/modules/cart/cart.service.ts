@@ -28,15 +28,15 @@ export class CartService {
   // Get or Create Cart
   // ──────────────────────────────────────────
 
-  async getOrCreateCart(userId: string, projectId: string) {
+  async getOrCreateCart(userId: string) {
     let [cart] = await db
       .select()
       .from(carts)
-      .where(and(eq(carts.userId, userId), eq(carts.projectId, projectId)))
+      .where(eq(carts.userId, userId))
       .limit(1);
 
     if (!cart) {
-      [cart] = await db.insert(carts).values({ userId, projectId }).returning();
+      [cart] = await db.insert(carts).values({ userId }).returning();
     }
 
     return cart;
@@ -46,9 +46,8 @@ export class CartService {
   // Get Cart
   // ──────────────────────────────────────────
 
-  async getCart(userId: string, projectId: string) {
-    
-    const cart = await this.getOrCreateCart(userId, projectId);
+  async getCart(userId: string) {
+    const cart = await this.getOrCreateCart(userId);
     const items = await db
       .select()
       .from(cartItems)
@@ -130,20 +129,17 @@ export class CartService {
           quantity: item.quantity ?? 0,
           variantOptions: item.variantOptions || [],
           createdAt: item.createdAt,
-
           // ── اطلاعات محصول ──
           title: product.title,
           slug: product.slug,
           thumbnail: product.thumbnail,
           status: product.status,
           discountPercent: discountActive ? product.discountPercent : null,
-
           // ── قیمت‌ها ──
           unitPrice: finalPrice,
           originalPrice,
           totalPrice: finalPrice * (item.quantity ?? 0),
           maxQuantity,
-
           // ── جزئیات options ──
           selectedOptions,
         };
@@ -153,7 +149,7 @@ export class CartService {
     const validItems = itemsWithDetails.filter(
       (i): i is NonNullable<typeof i> => i !== null
     );
-    
+
     return {
       success: true,
       data: {
@@ -169,7 +165,6 @@ export class CartService {
 
   async addItem(
     userId: string,
-    projectId: string,
     targetType: string,
     targetId: string,
     quantity: number,
@@ -182,13 +177,12 @@ export class CartService {
         error: 'Only products can be added to cart',
       };
     }
-
-    const cart = await this.getOrCreateCart(userId, projectId);
+    const cart = await this.getOrCreateCart(userId);
 
     const [product] = await db
       .select()
       .from(products)
-      .where(and(eq(products.id, targetId), eq(products.projectId, projectId)))
+      .where(eq(products.id, targetId))
       .limit(1);
 
     if (!product) return { success: false, error: 'Product not found' };
@@ -310,7 +304,7 @@ export class CartService {
       .set({ updatedAt: new Date() })
       .where(eq(carts.id, cart.id));
 
-    return this.getCart(userId, projectId);
+    return this.getCart(userId);
   }
 
   // ──────────────────────────────────────────
@@ -319,7 +313,6 @@ export class CartService {
 
   async mergeItems(
     userId: string,
-    projectId: string,
     items: Array<{
       targetType: string;
       targetId: string;
@@ -327,7 +320,7 @@ export class CartService {
       variantOptions?: string[];
     }>
   ) {
-    const cart = await this.getOrCreateCart(userId, projectId);
+    const cart = await this.getOrCreateCart(userId);
 
     for (const item of items) {
       if (item.targetType !== 'product') continue;
@@ -335,7 +328,7 @@ export class CartService {
       const [product] = await db
         .select()
         .from(products)
-        .where(and(eq(products.id, item.targetId), eq(products.projectId, projectId)))
+        .where(eq(products.id, item.targetId))
         .limit(1);
 
       if (!product || product.status !== 'active') continue;
@@ -437,21 +430,21 @@ export class CartService {
       .set({ updatedAt: new Date() })
       .where(eq(carts.id, cart.id));
 
-    return this.getCart(userId, projectId);
+    return this.getCart(userId);
   }
 
   // ──────────────────────────────────────────
   // Remove Item (یه ردیف خاص)
   // ──────────────────────────────────────────
 
-  async removeItem(userId: string, projectId: string, itemId: string) {
-    const cart = await this.getOrCreateCart(userId, projectId);
+  async removeItem(userId: string, itemId: string) {
+    const cart = await this.getOrCreateCart(userId);
 
     await db
       .delete(cartItems)
       .where(and(eq(cartItems.id, itemId), eq(cartItems.cartId, cart.id)));
 
-    return this.getCart(userId, projectId);
+    return this.getCart(userId);
   }
 
   // ──────────────────────────────────────────
@@ -460,10 +453,9 @@ export class CartService {
 
   async removeProductFromCart(
     userId: string,
-    projectId: string,
     productId: string
   ) {
-    const cart = await this.getOrCreateCart(userId, projectId);
+    const cart = await this.getOrCreateCart(userId);
 
     await db
       .delete(cartItems)
@@ -475,7 +467,7 @@ export class CartService {
         )
       );
 
-    return this.getCart(userId, projectId);
+    return this.getCart(userId);
   }
 
   // ──────────────────────────────────────────
@@ -484,11 +476,10 @@ export class CartService {
 
   async updateItemQuantity(
     userId: string,
-    projectId: string,
     itemId: string,
     quantity: number
   ) {
-    const cart = await this.getOrCreateCart(userId, projectId);
+    const cart = await this.getOrCreateCart(userId);
 
     const [item] = await db
       .select()
@@ -535,15 +526,15 @@ export class CartService {
         .where(eq(cartItems.id, itemId));
     }
 
-    return this.getCart(userId, projectId);
+    return this.getCart(userId);
   }
 
   // ──────────────────────────────────────────
   // Clear Cart
   // ──────────────────────────────────────────
 
-  async clearCart(userId: string, projectId: string) {
-    const cart = await this.getOrCreateCart(userId, projectId);
+  async clearCart(userId: string) {
+    const cart = await this.getOrCreateCart(userId);
 
     await db.delete(cartItems).where(eq(cartItems.cartId, cart.id));
 

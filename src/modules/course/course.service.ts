@@ -24,7 +24,6 @@ export interface CourseQuery {
     sort?: string;
     page: number;
     limit: number;
-    projectId: string;
     search?: string;
     minPrice?: number;
     maxPrice?: number;
@@ -47,7 +46,6 @@ interface CreateCourseData {
     thumbnail: string;
     discountPercent?: number;
     dailyFreeLimit?: number;
-    projectId: string;
     isPublished: boolean,
 }
 
@@ -240,16 +238,15 @@ export class CourseService {
     }
 
     // ── ارسال نوتیف ──
-    private async notifyCoursePublished(course: any, projectId: string) {
+    private async notifyCoursePublished(course: any) {
         await broadcastNotification({
-            projectId,
             ...NotificationTemplates.coursePublished(course.title),
             targetType: 'course',
             targetId: course.id,
         });
     }
 
-    private async notifyCourseUpdated(course: any, projectId: string) {
+    private async notifyCourseUpdated(course: any) {
         const enrolledUsers = await db
             .select({ userId: enrollments.userId })
             .from(enrollments)
@@ -258,7 +255,6 @@ export class CourseService {
         for (const enrolled of enrolledUsers) {
             await sendNotification({
                 userId: enrolled.userId,
-                projectId,
                 ...NotificationTemplates.courseUpdated(course.title),
                 targetType: 'course',
                 targetId: course.id,
@@ -491,7 +487,6 @@ export class CourseService {
 
         const conditions: SQL[] = [
             eq(courses.isPublished, true),
-            eq(courses.projectId, query.projectId)
         ];
 
         if (query.category) {
@@ -597,7 +592,7 @@ export class CourseService {
     }
 
     // ── دریافت دوره با ID ──
-    async getById(id: string, projectId: string, userId?: string) {
+    async getById(id: string, userId?: string) {
         const [course] = await db.select({
             id: courses.id,
             title: courses.title,
@@ -637,7 +632,7 @@ export class CourseService {
             .from(courses)
             .leftJoin(users, eq(courses.instructorId, users.id))
             .leftJoin(categories, eq(courses.categoryId, categories.id))
-            .where(and(eq(courses.id, id), eq(courses.projectId, projectId)))
+            .where(eq(courses.id, id))
             .limit(1);
 
         if (!course || !course.instructor) return { success: false, error: 'Course not found' };
@@ -701,7 +696,7 @@ export class CourseService {
     }
 
     // ── دریافت دوره با Slug ──
-    async getBySlug(slug: string, projectId: string, userId?: string) {
+    async getBySlug(slug: string, userId?: string) {
         const [course] = await db.select({
             id: courses.id,
             title: courses.title,
@@ -741,7 +736,7 @@ export class CourseService {
             .from(courses)
             .leftJoin(users, eq(courses.instructorId, users.id))
             .leftJoin(categories, eq(courses.categoryId, categories.id))
-            .where(and(eq(courses.slug, slug), eq(courses.projectId, projectId)))
+            .where(eq(courses.slug, slug))
             .limit(1);
 
         if (!course || !course.instructor) return { success: false, error: 'Course not found' };
@@ -824,21 +819,20 @@ export class CourseService {
                 thumbnail: data.thumbnail,
                 discountPercent: data.discountPercent,
                 dailyFreeLimit: data.dailyFreeLimit || 2,
-                projectId: data.projectId,
                 isPublished: data.isPublished
             })
             .returning();
 
         if (created.isPublished) {
-            await this.notifyCoursePublished(created, data.projectId);
+            await this.notifyCoursePublished(created);
         }
 
         return { success: true, data: created };
     }
 
     // ── بروزرسانی دوره ──
-    async update(id: string, projectId: string, data: Partial<CreateCourseData & { isPublished: boolean }>) {
-        const [existing] = await db.select().from(courses).where(and(eq(courses.id, id), eq(courses.projectId, projectId))).limit(1);
+    async update(id: string, data: Partial<CreateCourseData & { isPublished: boolean }>) {
+        const [existing] = await db.select().from(courses).where(eq(courses.id, id)).limit(1);
         if (!existing) return { success: false, error: 'Course not found' };
 
         const [updated] = await db
@@ -848,19 +842,19 @@ export class CourseService {
             .returning();
 
         if (data.isPublished && !existing.isPublished) {
-            await this.notifyCoursePublished(updated, projectId);
+            await this.notifyCoursePublished(updated);
         }
 
         if (existing.isPublished && Object.keys(data).length > 0) {
-            await this.notifyCourseUpdated(updated, projectId);
+            await this.notifyCourseUpdated(updated);
         }
 
         return { success: true, data: updated };
     }
 
     // ── حذف دوره ──
-    async remove(id: string, projectId: string) {
-        const [deleted] = await db.delete(courses).where(and(eq(courses.id, id), eq(courses.projectId, projectId))).returning();
+    async remove(id: string) {
+        const [deleted] = await db.delete(courses).where(eq(courses.id, id)).returning();
         if (!deleted) return { success: false, error: 'Course not found' };
         return { success: true, message: 'Course deleted' };
     }

@@ -11,7 +11,6 @@ import {
   doublePrecision
 } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
-import { projects } from './project.js';
 import { categories } from './category.js';
 import { styles } from './style.js';
 export const workshopStatusEnum = pgEnum('workshop_status', [
@@ -30,7 +29,6 @@ export const workshopEnrollmentStatusEnum = pgEnum('workshop_enrollment_status',
 
 export const workshops = pgTable('workshops', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   instructorId: uuid('instructor_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   title: varchar('title', { length: 255 }).notNull(),
   description: text('description'),
@@ -56,5 +54,5 @@ export const workshops = pgTable('workshops', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
-  uq: unique('uq_workshops_project_slug').on(t.projectId, t.slug),
+  uq: unique('uq_workshops_slug').on(t.slug),
 }));

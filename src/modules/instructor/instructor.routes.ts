@@ -1,10 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { InstructorController } from './instructor.controller.js';
 import { InstructorService } from './instructor.service.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function instructorRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
   const service = new InstructorService();
   const controller = new InstructorController(service);
 

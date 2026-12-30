@@ -2,10 +2,11 @@ import { readConfig } from './config/env.js';
 import { buildApp } from './app.js';
 import { scheduleNotification } from './cron/notification.cron.js';
 import { scheduleSubscription } from './cron/subscription.cron.js';
-import { closeDatabase } from './db/index.js';
+import { assertDatabaseReady, closeDatabase } from './db/index.js';
 
 export async function startServer() {
   const config = readConfig();
+  await assertDatabaseReady();
   const app = await buildApp(config);
   app.addHook('onClose', closeDatabase);
   const jobs: ReturnType<typeof scheduleSubscription>[] = [];

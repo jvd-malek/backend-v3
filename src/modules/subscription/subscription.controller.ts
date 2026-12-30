@@ -10,7 +10,6 @@ export class SubscriptionController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
 
         let isActiveFilter: boolean | undefined;
 
@@ -27,8 +26,7 @@ export class SubscriptionController {
                 isActiveFilter = true;
             }
         }
-
-        const result = await this.subscriptionService.list(projectId, {
+        const result = await this.subscriptionService.list({
             isActive: isActiveFilter,
         });
 
@@ -36,21 +34,18 @@ export class SubscriptionController {
     }
 
     async create(request: FastifyRequest<{ Body: { name: string; description?: string; price: number; durationDays: number; discountPercent?: number } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.subscriptionService.create({ ...request.body, projectId });
+        const result = await this.subscriptionService.create({ ...request.body });
         return reply.status(201).send(result);
     }
 
     async update(request: FastifyRequest<{ Params: { id: string }; Body: Partial<{ name: string; description: string; price: number; durationDays: number; discountPercent: number; isActive: boolean }> }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.subscriptionService.update(request.params.id, projectId, request.body);
+        const result = await this.subscriptionService.update(request.params.id, request.body);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async remove(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.subscriptionService.remove(request.params.id, projectId);
+        const result = await this.subscriptionService.remove(request.params.id);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
@@ -60,8 +55,7 @@ export class SubscriptionController {
         reply: FastifyReply
     ) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-        const result = await this.subscriptionService.getMySubscriptions(user.id, projectId);
+        const result = await this.subscriptionService.getMySubscriptions(user.id);
         return reply.send(result);
     }
 

@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { coupons, couponUsages, users, orders } from '../../db/schema/index.js';
 import { eq, and, sql, desc } from 'drizzle-orm';
@@ -6,18 +7,16 @@ import { sendNotification, broadcastNotification, NotificationTemplates } from '
 export class CouponService {
 
     // ── Helpers for notifications ──
-    private async notifyCouponCreated(coupon: any, projectId: string) {
+    private async notifyCouponCreated(coupon: any) {
         if (coupon.userId) {
             await sendNotification({
                 userId: coupon.userId,
-                projectId,
                 ...NotificationTemplates.couponCreated(coupon.code, coupon.discountValue),
                 targetType: 'coupon',
                 targetId: coupon.id,
             });
         } else {
             await broadcastNotification({
-                projectId,
                 ...NotificationTemplates.couponCreated(coupon.code, coupon.discountValue),
                 targetType: 'coupon',
                 targetId: coupon.id,
@@ -31,7 +30,6 @@ export class CouponService {
             for (const admin of admins) {
                 await sendNotification({
                     userId: admin.id,
-                    projectId,
                     title: '🎁 کوپن جدید ساخته شد',
                     body: `کوپن ${coupon.code} با ${coupon.discountValue}${coupon.discountType === 'percent' ? '%' : ' تومان'} تخفیف ساخته شد.`,
                     type: 'coupon',
@@ -42,10 +40,9 @@ export class CouponService {
         }
     }
 
-    private async notifyCouponUsed(coupon: any, userId: string, projectId: string) {
+    private async notifyCouponUsed(coupon: any, userId: string) {
         await sendNotification({
             userId,
-            projectId,
             ...NotificationTemplates.couponUsed(coupon.code),
             targetType: 'coupon',
             targetId: coupon.id,
@@ -65,7 +62,6 @@ export class CouponService {
         for (const admin of admins) {
             await sendNotification({
                 userId: admin.id,
-                projectId,
                 ...NotificationTemplates.couponUsedForAdmin(coupon.code, user?.name || 'کاربر'),
                 targetType: 'coupon',
                 targetId: coupon.id,
@@ -73,7 +69,7 @@ export class CouponService {
         }
     }
 
-    async notifyCouponUsage(couponId: string, userId: string, projectId: string) {
+    async notifyCouponUsage(couponId: string, userId: string) {
         const [coupon] = await db
             .select()
             .from(coupons)
@@ -81,7 +77,7 @@ export class CouponService {
             .limit(1);
 
         if (coupon) {
-            await this.notifyCouponUsed(coupon, userId, projectId);
+            await this.notifyCouponUsed(coupon, userId);
         }
     }
 
@@ -165,7 +161,6 @@ export class CouponService {
     // ── اعتبارسنجی کوپن ──
     async validate(
         code: string,
-        projectId: string,
         userId: string,
         targetType?: string,
         targetId?: string
@@ -176,7 +171,6 @@ export class CouponService {
             .where(and(
                 eq(coupons.code, code),
                 eq(coupons.isActive, true),
-                eq(coupons.projectId, projectId)
             ))
             .limit(1);
 
@@ -257,7 +251,6 @@ export class CouponService {
 
     // ── ایجاد کوپن ──
     async create(
-        projectId: string,
         body: {
             code: string;
             discountType: 'percent' | 'fixed';
@@ -283,10 +276,7 @@ export class CouponService {
         const [existing] = await db
             .select()
             .from(coupons)
-            .where(and(
-                eq(coupons.code, body.code.toUpperCase()),
-                eq(coupons.projectId, projectId)
-            ))
+            .where(eq(coupons.code, body.code.toUpperCase()))
             .limit(1);
 
         if (existing) {
@@ -314,18 +304,16 @@ export class CouponService {
                     firstOrderOnly: false,
                 },
                 description: body.description || null,
-                projectId,
             })
             .returning();
 
-        await this.notifyCouponCreated(coupon, projectId);
+        await this.notifyCouponCreated(coupon);
 
         return { success: true, data: coupon };
     }
 
     // ── لیست کوپن‌ها ──
     async list(
-        projectId: string,
         filters?: {
             isActive?: boolean;
             code?: string;
@@ -337,7 +325,7 @@ export class CouponService {
         const limit = filters?.limit || 20;
         const offset = (page - 1) * limit;
 
-        const conditions = [eq(coupons.projectId, projectId)];
+        const conditions: SQL[] = [];
 
         if (filters?.isActive !== undefined) {
             conditions.push(eq(coupons.isActive, filters.isActive));
@@ -374,7 +362,6 @@ export class CouponService {
     // ── بروزرسانی کوپن ──
     async update(
         id: string,
-        projectId: string,
         body: Partial<{
             code: string;
             discountType: 'percent' | 'fixed';
@@ -400,10 +387,7 @@ export class CouponService {
             const [existing] = await db
                 .select()
                 .from(coupons)
-                .where(and(
-                    eq(coupons.code, body.code.toUpperCase()),
-                    eq(coupons.projectId, projectId)
-                ))
+                .where(eq(coupons.code, body.code.toUpperCase()))
                 .limit(1);
 
             if (existing && existing.id !== id) {
@@ -430,7 +414,7 @@ export class CouponService {
         const [updated] = await db
             .update(coupons)
             .set(updateData)
-            .where(and(eq(coupons.id, id), eq(coupons.projectId, projectId)))
+            .where(eq(coupons.id, id))
             .returning();
 
         if (!updated) {
@@ -441,10 +425,10 @@ export class CouponService {
     }
 
     // ── حذف کوپن ──
-    async remove(id: string, projectId: string) {
+    async remove(id: string) {
         const [deleted] = await db
             .delete(coupons)
-            .where(and(eq(coupons.id, id), eq(coupons.projectId, projectId)))
+            .where(eq(coupons.id, id))
             .returning();
 
         if (!deleted) {

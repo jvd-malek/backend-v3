@@ -7,8 +7,7 @@ export class StyleController {
 
     // ── لیست استایل‌ها ──
     async list(request: FastifyRequest, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.styleService.list(projectId);
+        const result = await this.styleService.list();
         return reply.send(result);
     }
 
@@ -18,7 +17,6 @@ export class StyleController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
 
         const isActive =
             request.query.isActive === 'true'
@@ -26,8 +24,7 @@ export class StyleController {
                 : request.query.isActive === 'false'
                     ? false
                     : undefined;
-
-        const result = await this.styleService.listForAdmin(projectId, isActive);
+        const result = await this.styleService.listForAdmin(isActive);
         return reply.send(result);
     }
 
@@ -36,8 +33,7 @@ export class StyleController {
         request: FastifyRequest<{ Params: { slug: string } }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.styleService.getBySlug(request.params.slug, projectId);
+        const result = await this.styleService.getBySlug(request.params.slug);
         if (!result.success) {
             return reply.status(404).send(result);
         }
@@ -49,8 +45,7 @@ export class StyleController {
         request: FastifyRequest<{ Params: { id: string } }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.styleService.getById(request.params.id, projectId);
+        const result = await this.styleService.getById(request.params.id);
         if (!result.success) {
             return reply.status(404).send(result);
         }
@@ -65,20 +60,17 @@ export class StyleController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
         const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-        const styleResult = await this.styleService.getBySlug(request.params.slug, projectId);
+        const styleResult = await this.styleService.getBySlug(request.params.slug);
         if (!styleResult.success || !styleResult.data) {
             return reply.status(404).send({
                 success: false,
                 error: 'Style not found'
             });
         }
-
         const result = await this.styleService.getFullStyleContent(
             styleResult.data.id,
-            projectId,
             limit
         );
 
@@ -93,20 +85,17 @@ export class StyleController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
         const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-        const styleResult = await this.styleService.getBySlug(request.params.slug, projectId);
+        const styleResult = await this.styleService.getBySlug(request.params.slug);
         if (!styleResult.success || !styleResult.data) {
             return reply.status(404).send({
                 success: false,
                 error: 'Style not found'
             });
         }
-
         const result = await this.styleService.getCoursesByStyle(
             styleResult.data.id,
-            projectId,
             limit
         );
 
@@ -121,20 +110,17 @@ export class StyleController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
         const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-        const styleResult = await this.styleService.getBySlug(request.params.slug, projectId);
+        const styleResult = await this.styleService.getBySlug(request.params.slug);
         if (!styleResult.success || !styleResult.data) {
             return reply.status(404).send({
                 success: false,
                 error: 'Style not found'
             });
         }
-
         const result = await this.styleService.getWorkshopsByStyle(
             styleResult.data.id,
-            projectId,
             limit
         );
 
@@ -149,20 +135,17 @@ export class StyleController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
         const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-        const styleResult = await this.styleService.getBySlug(request.params.slug, projectId);
+        const styleResult = await this.styleService.getBySlug(request.params.slug);
         if (!styleResult.success || !styleResult.data) {
             return reply.status(404).send({
                 success: false,
                 error: 'Style not found'
             });
         }
-
         const result = await this.styleService.getArticlesByStyle(
             styleResult.data.id,
-            projectId,
             limit
         );
 
@@ -171,7 +154,6 @@ export class StyleController {
 
     // ── ایجاد استایل ──
     async create(request: FastifyRequest, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
 
         const contentType = request.headers['content-type'] || '';
         let data: {
@@ -201,14 +183,12 @@ export class StyleController {
             data = request.body as any;
         }
 
-
         if (!data.name || !data.slug) {
             return reply.status(400).send({
                 success: false,
                 error: 'name and slug are required',
             });
         }
-
         const result = await this.styleService.create({
             name: data.name,
             slug: data.slug,
@@ -216,7 +196,6 @@ export class StyleController {
             thumbnail: data.thumbnail,
             order: data.order,
             isActive: data.isActive,
-            projectId,
         });
 
         return reply.status(201).send(result);
@@ -227,7 +206,6 @@ export class StyleController {
         request: FastifyRequest<{ Params: { id: string } }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
 
         const contentType = request.headers['content-type'] || '';
         let updateData: Record<string, any> = {};
@@ -252,10 +230,8 @@ export class StyleController {
         } else {
             updateData = request.body as Record<string, any>;
         }
-
         const result = await this.styleService.update(
             request.params.id,
-            projectId,
             updateData
         );
 
@@ -270,8 +246,7 @@ export class StyleController {
         request: FastifyRequest<{ Params: { id: string } }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.styleService.remove(request.params.id, projectId);
+        const result = await this.styleService.remove(request.params.id);
         if (!result.success) {
             return reply.status(404).send(result);
         }

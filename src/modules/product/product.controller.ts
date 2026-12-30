@@ -26,8 +26,6 @@ export class ProductController {
   ) {
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const projectId = request.project?.id as string;
-
     const result = await this.productService.list({
       page,
       limit,
@@ -41,15 +39,13 @@ export class ProductController {
       hasDiscount: request.query.hasDiscount === 'true',
       inStock: request.query.inStock === 'true',
       minRating: request.query.minRating ? Number(request.query.minRating) : undefined,
-      projectId,
     });
 
     return reply.send(result);
   }
 
   async getById(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.productService.getById(request.params.id, projectId);
+    const result = await this.productService.getById(request.params.id);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -58,14 +54,12 @@ export class ProductController {
     request: FastifyRequest<{ Params: { slug: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.productService.getBySlug(request.params.slug, projectId);
+    const result = await this.productService.getBySlug(request.params.slug);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
 
   async create(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
     const { upload, fields } = await parseMultipartForm(request, 'thumbnails');
 
     let variants: VariantInput[] = [];
@@ -78,7 +72,6 @@ export class ProductController {
         return reply.status(400).send({ success: false, error: 'Invalid variants JSON' });
       }
     }
-
     const result = await this.productService.create({
       title: fields.title,
       slug: fields.slug,
@@ -90,7 +83,6 @@ export class ProductController {
       discountPercent: fields.discountPercent ? Number(fields.discountPercent) : undefined,
       discountExpiresAt: fields.discountExpiresAt ? new Date(fields.discountExpiresAt) : undefined,
       thumbnail: upload?.filepath || undefined,
-      projectId,
       videoUrl: fields.videoUrl || undefined,
       videoTitle: fields.videoTitle || undefined,
       videoDescription: fields.videoDescription || undefined,
@@ -101,7 +93,6 @@ export class ProductController {
   }
 
   async update(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
     const contentType = request.headers['content-type'] || '';
     let updateData: Record<string, any>;
 
@@ -115,15 +106,13 @@ export class ProductController {
     } else {
       updateData = request.body as Record<string, any>;
     }
-
-    const result = await this.productService.update(request.params.id, projectId, updateData);
+    const result = await this.productService.update(request.params.id, updateData);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
 
   async remove(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.productService.remove(request.params.id, projectId);
+    const result = await this.productService.remove(request.params.id);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -132,7 +121,6 @@ export class ProductController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
 
     // ── آپلود فایل (مثل create) ──
     const { upload, fields } = await parseMultipartForm(request, 'products');
@@ -143,7 +131,6 @@ export class ProductController {
         error: 'No file uploaded',
       });
     }
-
     const result = await this.productService.addImage(request.params.id, {
       imageUrl: upload.filepath,
       order: Number(fields.order) || 0,
@@ -183,8 +170,7 @@ export class ProductController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.productService.getVariants(request.params.id, projectId);
+    const result = await this.productService.getVariants(request.params.id);
     return reply.send(result);
   }
 
@@ -192,10 +178,8 @@ export class ProductController {
     request: FastifyRequest<{ Params: { id: string }; Body: VariantInput }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const result = await this.productService.createVariant(
       request.params.id,
-      projectId,
       request.body
     );
     if (!result.success) return reply.status(400).send(result);

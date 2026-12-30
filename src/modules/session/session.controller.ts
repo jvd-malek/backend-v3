@@ -16,7 +16,6 @@ export class SessionController {
         } catch {
             // not logged in
         }
-
         const result = await this.sessionService.getByCourse(
             request.params.courseId,
             userId
@@ -38,13 +37,9 @@ export class SessionController {
         } catch {
             // not logged in
         }
-
-        const projectId = request.project?.id as string;
-
         const result = await this.sessionService.getByIdWithAccess(
             request.params.sessionId,
             request.params.courseSlug,
-            projectId,
             userId
         );
 
@@ -82,7 +77,6 @@ export class SessionController {
         if (!isAuthorized) {
             return reply.status(403).send({ success: false, error: 'Forbidden' });
         }
-
         const result = await this.sessionService.create(
             request.params.courseId,
             request.body
@@ -118,7 +112,6 @@ export class SessionController {
         if (!isAuthorized) {
             return reply.status(403).send({ success: false, error: 'Forbidden' });
         }
-
         const result = await this.sessionService.update(
             request.params.sessionId,
             request.body

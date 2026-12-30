@@ -17,11 +17,8 @@ export class CouponController {
         reply: FastifyReply
     ) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-
         const result = await this.couponService.validate(
             request.body.code,
-            projectId,
             user.id,
             request.body.targetType,
             request.body.targetId
@@ -74,8 +71,7 @@ export class CouponController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.couponService.create(projectId, request.body);
+        const result = await this.couponService.create(request.body);
         if (!result.success) return reply.status(400).send(result);
         return reply.status(201).send(result);
     }
@@ -92,12 +88,10 @@ export class CouponController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
         const page = parseInt(request.query.page || '1', 10);
         const limit = parseInt(request.query.limit || '20', 10);
         const isActive = request.query.isActive === 'true' ? true : request.query.isActive === 'false' ? false : undefined;
-
-        const result = await this.couponService.list(projectId, {
+        const result = await this.couponService.list({
             isActive,
             code: request.query.code,
             page,
@@ -126,10 +120,8 @@ export class CouponController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
         const result = await this.couponService.update(
             request.params.id,
-            projectId,
             request.body
         );
         if (!result.success) return reply.status(404).send(result);
@@ -141,8 +133,7 @@ export class CouponController {
         request: FastifyRequest<{ Params: { id: string } }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.couponService.remove(request.params.id, projectId);
+        const result = await this.couponService.remove(request.params.id);
         if (!result.success) {
             return reply.status(404).send(result);
         }

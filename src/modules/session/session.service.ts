@@ -63,13 +63,11 @@ export class SessionService {
     async getByIdWithAccess(
         sessionId: string,
         courseSlug: string,
-        projectId: string,
         userId?: string
     ) {
         // ── ۱. دریافت دوره با اسلاگ (با استفاده از سرویس دوره) ──
         const courseResult = await this.courseService.getBySlug(
             courseSlug,
-            projectId,
             userId
         );
 

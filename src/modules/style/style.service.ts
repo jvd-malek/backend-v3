@@ -9,7 +9,6 @@ export interface CreateStyleData {
   thumbnail?: string;
   order?: number;
   isActive?: boolean;
-  projectId: string;
 }
 
 export interface UpdateStyleData {
@@ -24,7 +23,7 @@ export interface UpdateStyleData {
 export class StyleService {
 
   // ── لیست استایل‌ها ──
-  async list(projectId: string) {
+  async list() {
     const data = await db
       .select({
         id: styles.id,
@@ -53,13 +52,9 @@ export class StyleService {
         eq(articles.styleId, styles.id),
         eq(articles.isPublished, true)
       ))
-      .where(and(
-        eq(styles.projectId, projectId),
-        eq(styles.isActive, true)
-      ))
+      .where(eq(styles.isActive, true))
       .groupBy(styles.id)
       .orderBy(asc(styles.order));
-
     const result = data.map(item => ({
       ...item,
       coursesCount: Number(item.coursesCount || 0),
@@ -72,8 +67,8 @@ export class StyleService {
   }
 
   // ── ادمین: لیست همه (فعال + غیرفعال) ──
-  async listForAdmin(projectId: string, isActive?: boolean) {
-    const conditions: SQL[] = [eq(styles.projectId, projectId)];
+  async listForAdmin(isActive?: boolean) {
+    const conditions: SQL[] = [];
     if (isActive !== undefined) {
       conditions.push(eq(styles.isActive, isActive));
     }
@@ -100,7 +95,6 @@ export class StyleService {
       .where(and(...conditions))
       .groupBy(styles.id)
       .orderBy(asc(styles.order), desc(styles.createdAt));
-
     const result = data.map((item) => ({
       ...item,
       coursesCount: Number(item.coursesCount || 0),
@@ -116,14 +110,11 @@ export class StyleService {
   }
 
   // ── دریافت استایل با اسلاگ ──
-  async getBySlug(slug: string, projectId: string) {
+  async getBySlug(slug: string) {
     const [style] = await db
       .select()
       .from(styles)
-      .where(and(
-        eq(styles.slug, slug),
-        eq(styles.projectId, projectId)
-      ))
+      .where(eq(styles.slug, slug))
       .limit(1);
 
     if (!style) {
@@ -134,14 +125,11 @@ export class StyleService {
   }
 
   // ── دریافت استایل با ID ──
-  async getById(id: string, projectId: string) {
+  async getById(id: string) {
     const [style] = await db
       .select()
       .from(styles)
-      .where(and(
-        eq(styles.id, id),
-        eq(styles.projectId, projectId)
-      ))
+      .where(eq(styles.id, id))
       .limit(1);
 
     if (!style) {
@@ -152,7 +140,7 @@ export class StyleService {
   }
 
   // ── دریافت دوره‌های یک استایل ──
-  async getCoursesByStyle(styleId: string, projectId: string, limit?: number) {
+  async getCoursesByStyle(styleId: string, limit?: number) {
     const query = db
       .select({
         id: courses.id,
@@ -193,7 +181,6 @@ export class StyleService {
       .leftJoin(categories, eq(courses.categoryId, categories.id))
       .where(and(
         eq(courses.styleId, styleId),
-        eq(courses.projectId, projectId),
         eq(courses.isPublished, true)
       ))
       .orderBy(desc(courses.createdAt));
@@ -207,7 +194,7 @@ export class StyleService {
   }
 
   // ── دریافت مقالات یک استایل (با اطلاعات نویسنده) ──
-  async getArticlesByStyle(styleId: string, projectId: string, limit?: number) {
+  async getArticlesByStyle(styleId: string, limit?: number) {
     const query = db
       .select({
         id: articles.id,
@@ -237,7 +224,6 @@ export class StyleService {
       .leftJoin(categories, eq(articles.categoryId, categories.id))
       .where(and(
         eq(articles.styleId, styleId),
-        eq(articles.projectId, projectId),
         eq(articles.isPublished, true)
       ))
       .orderBy(desc(articles.createdAt));
@@ -251,7 +237,7 @@ export class StyleService {
   }
 
   // ── دریافت ورکشاپ‌های یک استایل (با اطلاعات مدرس) ──
-  async getWorkshopsByStyle(styleId: string, projectId: string, limit?: number) {
+  async getWorkshopsByStyle(styleId: string, limit?: number) {
     const query = db
       .select({
         id: workshops.id,
@@ -282,7 +268,6 @@ export class StyleService {
       .leftJoin(users, eq(workshops.instructorId, users.id))
       .where(and(
         eq(workshops.styleId, styleId),
-        eq(workshops.projectId, projectId),
         eq(workshops.isPublished, true)
       ))
       .orderBy(desc(workshops.createdAt));
@@ -295,12 +280,12 @@ export class StyleService {
     return { success: true, data };
   }
   // ── دریافت همه محتوای یک استایل ──
-  async getFullStyleContent(styleId: string, projectId: string, limit?: number) {
+  async getFullStyleContent(styleId: string, limit?: number) {
     const [style, coursesData, workshopsData, articlesData] = await Promise.all([
-      this.getById(styleId, projectId),
-      this.getCoursesByStyle(styleId, projectId, limit),
-      this.getWorkshopsByStyle(styleId, projectId, limit),
-      this.getArticlesByStyle(styleId, projectId, limit),
+      this.getById(styleId),
+      this.getCoursesByStyle(styleId, limit),
+      this.getWorkshopsByStyle(styleId, limit),
+      this.getArticlesByStyle(styleId, limit),
     ]);
 
     if (!style.success) return style;
@@ -327,7 +312,6 @@ export class StyleService {
         thumbnail: data.thumbnail,
         order: data.order || 0,
         isActive: data.isActive !== undefined ? data.isActive : true,
-        projectId: data.projectId,
       })
       .returning();
 
@@ -335,14 +319,11 @@ export class StyleService {
   }
 
   // ── بروزرسانی استایل ──
-  async update(id: string, projectId: string, data: UpdateStyleData) {
+  async update(id: string, data: UpdateStyleData) {
     const [existing] = await db
       .select()
       .from(styles)
-      .where(and(
-        eq(styles.id, id),
-        eq(styles.projectId, projectId)
-      ))
+      .where(eq(styles.id, id))
       .limit(1);
 
     if (!existing) {
@@ -362,14 +343,11 @@ export class StyleService {
   }
 
   // ── حذف استایل ──
-  async remove(id: string, projectId: string) {
+  async remove(id: string) {
     const [existing] = await db
       .select()
       .from(styles)
-      .where(and(
-        eq(styles.id, id),
-        eq(styles.projectId, projectId)
-      ))
+      .where(eq(styles.id, id))
       .limit(1);
 
     if (!existing) {

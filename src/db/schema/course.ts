@@ -12,7 +12,6 @@ import {
 } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 import { categories } from './category.js';
-import { projects } from './project.js';
 import { styles } from './style.js';
 
 export const courseLevelEnum = pgEnum('course_level', [
@@ -36,7 +35,6 @@ export const accessTypeEnum = pgEnum('access_type', [
 
 export const courses = pgTable('courses', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   title: varchar('title', { length: 255 }).notNull(),
   slug: varchar('slug', { length: 255 }).notNull(),
   description: text('description').notNull(),
@@ -64,6 +62,6 @@ export const courses = pgTable('courses', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
-  uq: unique('uq_courses_project_slug').on(t.projectId, t.slug),
+  uq: unique('uq_courses_slug').on(t.slug),
   courseAccessTypeIdx: t.accessType,
 }));

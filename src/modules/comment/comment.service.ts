@@ -7,7 +7,7 @@ import { sendNotification, NotificationTemplates } from '../../utils/notificatio
 export class CommentService {
 
     // ── Helpers for notifications ──
-    private async notifyCommentCreated(comment: any, projectId: string) {
+    private async notifyCommentCreated(comment: any) {
         // ── به ادمین‌ها (برای تایید) ──
         const admins = await db
             .select({ id: users.id })
@@ -17,7 +17,6 @@ export class CommentService {
         for (const admin of admins) {
             await sendNotification({
                 userId: admin.id,
-                projectId,
                 ...NotificationTemplates.commentCreated(),
                 targetType: 'comment',
                 targetId: comment.id,
@@ -25,23 +24,21 @@ export class CommentService {
         }
     }
 
-    private async notifyCommentApproved(comment: any, projectId: string) {
+    private async notifyCommentApproved(comment: any) {
         // ── به نویسنده کامنت ──
         await sendNotification({
             userId: comment.userId,
-            projectId,
             ...NotificationTemplates.commentApproved(),
             targetType: 'comment',
             targetId: comment.id,
         });
     }
 
-    private async notifyCommentReplied(comment: any, parentComment: any, projectId: string) {
+    private async notifyCommentReplied(comment: any, parentComment: any) {
         // ── به نویسنده کامنت اصلی ──
         if (parentComment && parentComment.userId !== comment.userId) {
             await sendNotification({
                 userId: parentComment.userId,
-                projectId,
                 ...NotificationTemplates.commentReplied(),
                 targetType: 'comment',
                 targetId: comment.id,
@@ -198,7 +195,7 @@ export class CommentService {
         };
     }
 
-    async create(userId: string, body: { targetType: string; targetId: string; content: string; parentId?: string }, projectId: string) {
+    async create(userId: string, body: { targetType: string; targetId: string; content: string; parentId?: string }) {
         const [comment] = await db
             .insert(comments)
             .values({
@@ -219,17 +216,17 @@ export class CommentService {
                 .limit(1);
 
             if (parentComment && parentComment.isApproved) {
-                await this.notifyCommentReplied(comment, parentComment, projectId);
+                await this.notifyCommentReplied(comment, parentComment);
             }
         }
 
         // ── نوتیف به ادمین برای تایید ──
-        await this.notifyCommentCreated(comment, projectId);
+        await this.notifyCommentCreated(comment);
 
         return { success: true, data: comment, message: 'Comment submitted and pending approval' };
     }
 
-    async approve(id: string, projectId: string) {
+    async approve(id: string) {
         const [updated] = await db
             .update(comments)
             .set({ isApproved: true, updatedAt: new Date() })
@@ -238,7 +235,7 @@ export class CommentService {
 
         if (!updated) return { success: false, error: 'Comment not found' };
 
-        await this.notifyCommentApproved(updated, projectId);
+        await this.notifyCommentApproved(updated);
 
         return { success: true, data: updated };
     }

@@ -7,20 +7,17 @@ export class AdminController {
   async salesReport(request: FastifyRequest<{ Querystring: { from?: string; to?: string; page?: string; limit?: string } }>, reply: FastifyReply) {
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getSalesReport(projectId, request.query.from, request.query.to, page, limit);
+    const result = await this.adminService.getSalesReport(request.query.from, request.query.to, page, limit);
     return reply.send(result);
   }
 
   async enrollmentsReport(request: FastifyRequest<{ Querystring: { from?: string; to?: string; courseId?: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getEnrollmentsReport(projectId, request.query.from, request.query.to, request.query.courseId);
+    const result = await this.adminService.getEnrollmentsReport(request.query.from, request.query.to, request.query.courseId);
     return reply.send(result);
   }
 
   async inventoryReport(request: FastifyRequest<{ Querystring: { productId?: string; type?: string; from?: string; to?: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getInventoryReport(projectId, request.query.productId, request.query.type, request.query.from, request.query.to);
+    const result = await this.adminService.getInventoryReport(request.query.productId, request.query.type, request.query.from, request.query.to);
     return reply.send(result);
   }
 
@@ -30,39 +27,33 @@ export class AdminController {
   }
 
   async topCourses(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getTopCourses(projectId);
+    const result = await this.adminService.getTopCourses();
     return reply.send(result);
   }
 
   async topProducts(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getTopProducts(projectId);
+    const result = await this.adminService.getTopProducts();
     return reply.send(result);
   }
 
   async topArticles(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getTopArticles(projectId);
+    const result = await this.adminService.getTopArticles();
     return reply.send(result);
   }
 
   async couponsReport(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getCouponsReport(projectId);
+    const result = await this.adminService.getCouponsReport();
     return reply.send(result);
   }
 
   async lowStock(request: FastifyRequest<{ Querystring: { threshold?: string } }>, reply: FastifyReply) {
     const threshold = parseInt(request.query.threshold || '5', 10);
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.getLowStock(projectId, threshold);
+    const result = await this.adminService.getLowStock(threshold);
     return reply.send(result);
   }
 
   async applyCategoryDiscount(request: FastifyRequest<{ Params: { id: string }; Body: { discountPercent: number; expiresAt?: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.adminService.applyCategoryDiscount(projectId, request.params.id, request.body.discountPercent, request.body.expiresAt ? new Date(request.body.expiresAt) : undefined);
+    const result = await this.adminService.applyCategoryDiscount(request.params.id, request.body.discountPercent, request.body.expiresAt ? new Date(request.body.expiresAt) : undefined);
     return reply.send(result);
   }
 
@@ -111,10 +102,8 @@ export class AdminController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const adminId = request.user.id;
     const result = await this.adminService.createManualOrder(
-      projectId,
       adminId,
       request.body
     );

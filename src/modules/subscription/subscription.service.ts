@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { subscriptions, userSubscriptions, users } from '../../db/schema/index.js';
 import { eq, and, gte, lte, sql, desc } from 'drizzle-orm';
@@ -9,46 +10,41 @@ interface CreateSubscriptionData {
     price: number;
     durationDays: number;
     discountPercent?: number;
-    projectId: string;
 }
 
 export class SubscriptionService {
 
     // ── Helpers for notifications ──
-    private async notifySubscriptionActivated(userId: string, planName: string, projectId: string, userSubscriptionId: string) {
+    private async notifySubscriptionActivated(userId: string, planName: string, userSubscriptionId: string) {
         await sendNotification({
             userId,
-            projectId,
             ...NotificationTemplates.subscriptionActivated(planName),
             targetType: 'subscription',
             targetId: userSubscriptionId,
         });
     }
 
-    private async notifySubscriptionRenewed(userId: string, planName: string, projectId: string, userSubscriptionId: string) {
+    private async notifySubscriptionRenewed(userId: string, planName: string, userSubscriptionId: string) {
         await sendNotification({
             userId,
-            projectId,
             ...NotificationTemplates.subscriptionRenewed(planName),
             targetType: 'subscription',
             targetId: userSubscriptionId,
         });
     }
 
-    private async notifySubscriptionExpiringSoon(userId: string, planName: string, days: number, projectId: string, userSubscriptionId: string) {
+    private async notifySubscriptionExpiringSoon(userId: string, planName: string, days: number, userSubscriptionId: string) {
         await sendNotification({
             userId,
-            projectId,
             ...NotificationTemplates.subscriptionExpiringSoon(planName, days),
             targetType: 'subscription',
             targetId: userSubscriptionId,
         });
     }
 
-    private async notifySubscriptionExpired(userId: string, planName: string, projectId: string, userSubscriptionId: string) {
+    private async notifySubscriptionExpired(userId: string, planName: string, userSubscriptionId: string) {
         await sendNotification({
             userId,
-            projectId,
             ...NotificationTemplates.subscriptionExpired(planName),
             targetType: 'subscription',
             targetId: userSubscriptionId,
@@ -90,7 +86,6 @@ export class SubscriptionService {
                 item.userSubscription.userId,
                 item.plan.name,
                 daysLeft,
-                item.plan.projectId,
                 item.userSubscription.id
             );
         }
@@ -121,7 +116,6 @@ export class SubscriptionService {
             await this.notifySubscriptionExpired(
                 item.userSubscription.userId,
                 item.plan.name,
-                item.plan.projectId,
                 item.userSubscription.id
             );
         }
@@ -135,8 +129,8 @@ export class SubscriptionService {
         };
     }
 
-    async list(projectId: string, params?: { isActive?: boolean }) {
-        const conditions = [eq(subscriptions.projectId, projectId)];
+    async list(params?: { isActive?: boolean }) {
+        const conditions: SQL[] = [];
 
         if (params?.isActive !== undefined) {
             conditions.push(eq(subscriptions.isActive, params.isActive));
@@ -156,18 +150,18 @@ export class SubscriptionService {
         return { success: true, data: created };
     }
 
-    async update(id: string, projectId: string, body: Partial<CreateSubscriptionData & { isActive: boolean }>) {
+    async update(id: string, body: Partial<CreateSubscriptionData & { isActive: boolean }>) {
         const [updated] = await db
             .update(subscriptions)
             .set({ ...body, updatedAt: new Date() })
-            .where(and(eq(subscriptions.id, id), eq(subscriptions.projectId, projectId)))
+            .where(eq(subscriptions.id, id))
             .returning();
         if (!updated) return { success: false, error: 'Subscription plan not found' };
         return { success: true, data: updated };
     }
 
-    async remove(id: string, projectId: string) {
-        const [deleted] = await db.delete(subscriptions).where(and(eq(subscriptions.id, id), eq(subscriptions.projectId, projectId))).returning();
+    async remove(id: string) {
+        const [deleted] = await db.delete(subscriptions).where(eq(subscriptions.id, id)).returning();
         if (!deleted) return { success: false, error: 'Subscription plan not found' };
         return { success: true, message: 'Subscription plan deleted' };
     }
@@ -177,7 +171,6 @@ export class SubscriptionService {
         userId: string,
         planId: string,
         paidPrice: number,
-        projectId: string
     ) {
         const [plan] = await db
             .select()
@@ -206,7 +199,7 @@ export class SubscriptionService {
             .returning();
 
         // ── نوتیف فعال‌سازی ──
-        await this.notifySubscriptionActivated(userId, plan.name, projectId, userSubscription.id);
+        await this.notifySubscriptionActivated(userId, plan.name, userSubscription.id);
 
         return { success: true, data: userSubscription };
     }
@@ -215,7 +208,6 @@ export class SubscriptionService {
     async renewUserSubscription(
         userSubscriptionId: string,
         paidPrice: number,
-        projectId: string
     ) {
         const [existing] = await db
             .select({
@@ -253,14 +245,13 @@ export class SubscriptionService {
         await this.notifySubscriptionRenewed(
             existing.userSubscription.userId,
             existing.plan.name,
-            projectId,
             userSubscriptionId
         );
 
         return { success: true, data: updated };
     }
 
-    async getMySubscriptions(userId: string, projectId: string) {
+    async getMySubscriptions(userId: string) {
         const data = await db
             .select({
                 id: userSubscriptions.id,
@@ -281,10 +272,7 @@ export class SubscriptionService {
             })
             .from(userSubscriptions)
             .leftJoin(subscriptions, eq(userSubscriptions.planId, subscriptions.id))
-            .where(and(
-                eq(userSubscriptions.userId, userId),
-                eq(subscriptions.projectId, projectId)
-            ))
+            .where(eq(userSubscriptions.userId, userId))
             .orderBy(desc(userSubscriptions.createdAt));
 
         return { success: true, data };

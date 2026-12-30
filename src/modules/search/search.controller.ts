@@ -17,14 +17,11 @@ export class SearchController {
   ) {
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const projectId = request.project?.id as string;
-
     const result = await this.searchService.search({
       q: request.query.q || '',
       type: (request.query.type as SearchQuery['type']) || 'all',
       page,
       limit,
-      projectId,
     });
     return reply.send(result);
   }
@@ -36,13 +33,11 @@ export class SearchController {
     reply: FastifyReply
   ) {
     const limit = parseInt(request.query.limit || '5', 10);
-    const projectId = request.project?.id as string;
     const result = await this.searchService.suggest({
       q: request.query.q || '',
       type: 'all',
       page: 1,
       limit,
-      projectId,
     });
     return reply.send(result);
   }

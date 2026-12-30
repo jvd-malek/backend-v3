@@ -4,11 +4,9 @@ import { EnrollmentService } from './enrollment.service.js';
 import { ProgressController } from './progress.controller.js';
 import { ProgressService } from './progress.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function enrollmentRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
-  
+
   const enrollmentService = new EnrollmentService();
   const enrollmentController = new EnrollmentController(enrollmentService);
 

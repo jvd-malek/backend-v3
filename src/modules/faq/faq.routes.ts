@@ -3,10 +3,8 @@ import { FaqController } from './faq.controller.js';
 import { FaqService } from './faq.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function faqRoutes(fastify: FastifyInstance) {
-    fastify.addHook('preHandler', resolveProject);
 
     const service = new FaqService();
     const controller = new FaqController(service);

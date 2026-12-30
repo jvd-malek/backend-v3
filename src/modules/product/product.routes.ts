@@ -1,12 +1,10 @@
 import { FastifyInstance } from 'fastify';
 import { ProductController } from './product.controller.js';
 import { ProductService } from './product.service.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
 
 export async function productRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
   const service = new ProductService();
   const controller = new ProductController(service);
 

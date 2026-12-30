@@ -4,10 +4,8 @@ import { OrderController } from './order.controller.js';
 import { OrderService } from './order.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function orderRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
   const service = new OrderService();
   const controller = new OrderController(service);
 

@@ -9,7 +9,6 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
-import { projects } from './project.js';
 
 export const couponTargetTypeEnum = pgEnum('coupon_target_type', [
   'all',
@@ -26,7 +25,6 @@ export const discountTypeEnum = pgEnum('discount_type', [
 
 export const coupons = pgTable('coupons', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   code: varchar('code', { length: 50 }).unique().notNull(),
   discountType: discountTypeEnum('discount_type').notNull().default('percent'),
   discountValue: integer('discount_value').notNull(), // درصد یا تومان
@@ -50,7 +48,6 @@ export const coupons = pgTable('coupons', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
-  projectIdx: t.projectId,
   codeIdx: t.code,
   userIdIdx: t.userId,
   activeIdx: t.isActive,

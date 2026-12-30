@@ -7,8 +7,8 @@ export async function registerDocs(app: FastifyInstance) {
   await app.register(swagger, {
     openapi: {
       info: {
-        title: 'Rang Negar API',
-        description: 'REST API for Rang Negar educational platform',
+        title: 'NeyNegar API',
+        description: 'REST API for NeyNegar educational platform',
         version: '1.0.0',
       },
       components: {

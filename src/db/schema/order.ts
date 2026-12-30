@@ -8,7 +8,6 @@ import {
   pgEnum,
 } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
-import { projects } from './project.js';
 
 export const orderStatusEnum = pgEnum('order_status', [
   'pending',
@@ -43,7 +42,6 @@ export const shippingMethodEnum = pgEnum('shipping_method', [
 
 export const orders = pgTable('orders', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
@@ -78,7 +76,6 @@ export const orders = pgTable('orders', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
   userIdIdx: t.userId,
-  projectIdx: t.projectId,
   statusIdx: t.status,
   authorityIdx: t.authority,
   torobpayPaymentTokenIdx: t.torobpayPaymentToken,

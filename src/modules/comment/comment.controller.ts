@@ -18,7 +18,6 @@ export class CommentController {
         const page = parseInt(request.query.page || '1', 10);
         const limit = parseInt(request.query.limit || '10', 10);
         const user = (request as any).user || null;
-
         const result = await this.commentService.list(
             request.query.targetType,
             request.query.targetId,
@@ -49,7 +48,6 @@ export class CommentController {
                 : request.query.isApproved === 'false'
                     ? false
                     : undefined;
-
         const result = await this.commentService.listForAdmin({
             page,
             limit,
@@ -61,15 +59,13 @@ export class CommentController {
     }
 
     async create(request: FastifyRequest<{ Body: { targetType: string; targetId: string; content: string; parentId?: string } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
         const user = request.user;
-        const result = await this.commentService.create(user.id, request.body, projectId);
+        const result = await this.commentService.create(user.id, request.body);
         return reply.status(201).send(result);
     }
 
     async approve(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.commentService.approve(request.params.id, projectId);
+        const result = await this.commentService.approve(request.params.id);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }

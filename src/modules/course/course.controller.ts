@@ -26,8 +26,6 @@ export class CourseController {
     ) {
         const page = parseInt(request.query.page || '1', 10);
         const limit = parseInt(request.query.limit || '10', 10);
-        const projectId = request.project?.id as string;
-
         const result = await this.courseService.list({
             category: request.query.category,
             level: request.query.level,
@@ -41,7 +39,6 @@ export class CourseController {
             maxPrice: request.query.maxPrice ? Number(request.query.maxPrice) : undefined,
             hasDiscount: request.query.hasDiscount === 'true',
             minRating: request.query.minRating ? Number(request.query.minRating) : undefined,
-            projectId,
         });
 
         return reply.send(result);
@@ -55,8 +52,7 @@ export class CourseController {
         } catch {
             // not logged in, that's ok
         }
-        const projectId = request.project?.id as string;
-        const result = await this.courseService.getById(request.params.id, projectId, userId);
+        const result = await this.courseService.getById(request.params.id, userId);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
@@ -69,14 +65,12 @@ export class CourseController {
         } catch {
             // not logged in, that's ok
         }
-        const projectId = request.project?.id as string;
-        const result = await this.courseService.getBySlug(request.params.slug, projectId, userId);
+        const result = await this.courseService.getBySlug(request.params.slug, userId);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async create(request: FastifyRequest, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
         const { upload, fields } = await parseMultipartForm(request, 'thumbnails');
         const result = await this.courseService.create({
             title: fields.title,
@@ -94,14 +88,12 @@ export class CourseController {
             isPublished: fields.isPublished === 'true' || fields.isPublished === true || false,
             discountPercent: fields.discountPercent ? Number(fields.discountPercent) : undefined,
             dailyFreeLimit: fields.dailyFreeLimit ? Number(fields.dailyFreeLimit) : undefined,
-            projectId,
         });
         return reply.status(201).send(result);
     }
 
     async update(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
         const isAuthorized = await this.courseService.isOwnerOrAdmin(request.params.id, user.id, user.role);
         if (!isAuthorized) {
             return reply.status(403).send({ success: false, error: 'Forbidden' });
@@ -117,15 +109,13 @@ export class CourseController {
         } else {
             updateData = request.body as Record<string, any>;
         }
-
-        const result = await this.courseService.update(request.params.id, projectId, updateData);
+        const result = await this.courseService.update(request.params.id, updateData);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async remove(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.courseService.remove(request.params.id, projectId);
+        const result = await this.courseService.remove(request.params.id);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
@@ -138,18 +128,15 @@ export class CourseController {
         reply: FastifyReply
     ) {
         const user = request.user;
-        const projectId = request.project?.id as string;
 
         const courseResult = await this.courseService.getById(
             request.params.id,
-            projectId,
             user.id
         );
 
         if (!courseResult.success) {
             return reply.status(404).send(courseResult);
         }
-
         const result = await this.courseService.watchFreeSession(
             user.id,
             request.params.id,
@@ -206,7 +193,6 @@ export class CourseController {
         if (!isAuthorized) {
             return reply.status(403).send({ success: false, error: 'Forbidden' });
         }
-
         const result = await this.courseService.createChapter({
             courseId: request.params.courseId,
             ...request.body,

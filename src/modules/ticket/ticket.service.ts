@@ -7,11 +7,10 @@ import { sendNotification, NotificationTemplates } from '../../utils/notificatio
 export class TicketService {
 
     // ── Helpers for notifications ──
-    private async notifyTicketCreated(ticket: any, projectId: string) {
+    private async notifyTicketCreated(ticket: any) {
         // ── به کاربر ──
         await sendNotification({
             userId: ticket.userId,
-            projectId,
             ...NotificationTemplates.ticketCreated(ticket.id),
             targetType: 'ticket',
             targetId: ticket.id,
@@ -26,7 +25,6 @@ export class TicketService {
         for (const admin of admins) {
             await sendNotification({
                 userId: admin.id,
-                projectId,
                 title: '🎫 تیکت جدید',
                 body: `یک تیکت جدید با موضوع "${ticket.subject}" ثبت شده است.`,
                 type: 'ticket',
@@ -36,12 +34,11 @@ export class TicketService {
         }
     }
 
-    private async notifyTicketReplied(ticket: any, message: any, projectId: string, isAdmin: boolean) {
+    private async notifyTicketReplied(ticket: any, message: any, isAdmin: boolean) {
         if (isAdmin) {
             // ادمین به تیکت پاسخ داده → به کاربر
             await sendNotification({
                 userId: ticket.userId,
-                projectId,
                 ...NotificationTemplates.ticketReplied(ticket.id),
                 targetType: 'ticket',
                 targetId: ticket.id,
@@ -56,7 +53,6 @@ export class TicketService {
             for (const admin of admins) {
                 await sendNotification({
                     userId: admin.id,
-                    projectId,
                     title: '💬 پاسخ جدید به تیکت',
                     body: `پاسخ جدیدی به تیکت "${ticket.subject}" ارسال شده است.`,
                     type: 'ticket',
@@ -67,11 +63,10 @@ export class TicketService {
         }
     }
 
-    private async notifyTicketStatusChanged(ticket: any, status: string, projectId: string) {
+    private async notifyTicketStatusChanged(ticket: any, status: string) {
         if (status === 'closed') {
             await sendNotification({
                 userId: ticket.userId,
-                projectId,
                 ...NotificationTemplates.ticketClosed(ticket.id),
                 targetType: 'ticket',
                 targetId: ticket.id,
@@ -79,7 +74,6 @@ export class TicketService {
         } else {
             await sendNotification({
                 userId: ticket.userId,
-                projectId,
                 ...NotificationTemplates.ticketStatusChanged(ticket.id, status),
                 targetType: 'ticket',
                 targetId: ticket.id,
@@ -88,7 +82,6 @@ export class TicketService {
     }
 
     async list(
-        projectId: string,
         user: FastifyJWT['user'],
         page: number,
         limit: number,
@@ -97,7 +90,7 @@ export class TicketService {
     ) {
         const offset = (page - 1) * limit;
 
-        const conditions: SQL[] = [eq(tickets.projectId, projectId)];
+        const conditions: SQL[] = [];
 
         // ── اگه ادمین نیست، فقط تیکت‌های خودش ──
         if (user.role !== 'admin') {
@@ -145,12 +138,11 @@ export class TicketService {
         };
     }
 
-    async create(projectId: string, userId: string, body: { subject: string; priority?: 'low' | 'medium' | 'high'; message: string }) {
+    async create(userId: string, body: { subject: string; priority?: 'low' | 'medium' | 'high'; message: string }) {
         const [ticket] = await db
             .insert(tickets)
             .values({
                 userId,
-                projectId,
                 subject: body.subject,
                 priority: body.priority || 'medium',
             })
@@ -166,16 +158,15 @@ export class TicketService {
             .returning();
 
         // ── نوتیف ──
-        await this.notifyTicketCreated(ticket, projectId);
+        await this.notifyTicketCreated(ticket);
 
         return { success: true, data: { ...ticket, messages: [message] } };
     }
 
-    async getById(id: string, projectId: string, user: FastifyJWT['user']) {
+    async getById(id: string, user: FastifyJWT['user']) {
         const [ticket] = await db
             .select({
                 id: tickets.id,
-                projectId: tickets.projectId,
                 userId: tickets.userId,
                 subject: tickets.subject,
                 status: tickets.status,
@@ -190,7 +181,7 @@ export class TicketService {
             })
             .from(tickets)
             .leftJoin(users, eq(tickets.userId, users.id))
-            .where(and(eq(tickets.id, id), eq(tickets.projectId, projectId)))
+            .where(eq(tickets.id, id))
             .limit(1);
 
         if (!ticket) return { success: false, error: 'Ticket not found' };
@@ -214,24 +205,24 @@ export class TicketService {
         return { success: true, data: { ...ticket, messages } };
     }
 
-    async updateStatus(id: string, projectId: string, status: 'open' | 'in_progress' | 'closed') {
-        const [ticket] = await db.select().from(tickets).where(and(eq(tickets.id, id), eq(tickets.projectId, projectId))).limit(1);
+    async updateStatus(id: string, status: 'open' | 'in_progress' | 'closed') {
+        const [ticket] = await db.select().from(tickets).where(eq(tickets.id, id)).limit(1);
         if (!ticket) return { success: false, error: 'Ticket not found' };
 
         const [updated] = await db
             .update(tickets)
             .set({ status, updatedAt: new Date() })
-            .where(and(eq(tickets.id, id), eq(tickets.projectId, projectId)))
+            .where(eq(tickets.id, id))
             .returning();
 
         // ── نوتیف ──
-        await this.notifyTicketStatusChanged(ticket, status, projectId);
+        await this.notifyTicketStatusChanged(ticket, status);
 
         return { success: true, data: updated };
     }
 
-    async addMessage(id: string, projectId: string, user: FastifyJWT['user'], body: { content: string; attachmentUrl?: string }) {
-        const [ticket] = await db.select().from(tickets).where(and(eq(tickets.id, id), eq(tickets.projectId, projectId))).limit(1);
+    async addMessage(id: string, user: FastifyJWT['user'], body: { content: string; attachmentUrl?: string }) {
+        const [ticket] = await db.select().from(tickets).where(eq(tickets.id, id)).limit(1);
         if (!ticket) return { success: false, error: 'Ticket not found', status: 404 };
         if (ticket.userId !== user.id && user.role !== 'admin') {
             return { success: false, error: 'Forbidden', status: 403 };
@@ -249,7 +240,7 @@ export class TicketService {
 
         // ── نوتیف ──
         const isAdmin = user.role === 'admin';
-        await this.notifyTicketReplied(ticket, message, projectId, isAdmin);
+        await this.notifyTicketReplied(ticket, message, isAdmin);
 
         return { success: true, data: message };
     }

@@ -7,11 +7,9 @@ import {
   boolean,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { projects } from './project.js';
 
 export const subscriptions = pgTable('subscriptions', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
   price: integer('price').notNull(),

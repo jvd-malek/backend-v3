@@ -9,7 +9,6 @@ import {
   text
 } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
-import { projects } from './project.js';
 
 export const assessmentStatusEnum = pgEnum('assessment_status', [
   'pending',
@@ -20,7 +19,6 @@ export const assessmentStatusEnum = pgEnum('assessment_status', [
 
 export const assessments = pgTable('assessments', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   fullName: varchar('full_name', { length: 255 }).notNull(),
   phone: varchar('phone', { length: 20 }).notNull(),
@@ -42,5 +40,4 @@ export const assessments = pgTable('assessments', {
 }, (t) => ({
   userIdIdx: t.userId,
   statusIdx: t.status,
-  projectIdx: t.projectId,
 }));

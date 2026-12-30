@@ -14,7 +14,6 @@ export interface WorkshopQuery {
   instructorId?: string;
   fromDate?: string;
   toDate?: string;
-  projectId: string;
   search?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -36,7 +35,6 @@ export interface CreateWorkshopData {
   endDate: Date;
   location?: string;
   requirements?: string;
-  projectId: string;
   instructorId: string;
   categoryId: string;
   discountPercent?: number;
@@ -73,14 +71,12 @@ export class WorkshopService {
   private async notifyWorkshopEnrollment(
     userId: string,
     workshopTitle: string,
-    projectId: string,
     workshopId: string,
     isFree: boolean
   ) {
     // ── به کاربر ──
     await sendNotification({
       userId,
-      projectId,
       ...NotificationTemplates.workshopEnrolled(workshopTitle),
       targetType: 'workshop',
       targetId: workshopId,
@@ -102,7 +98,6 @@ export class WorkshopService {
 
       await sendNotification({
         userId: workshop.instructorId,
-        projectId,
         title: '👤 ثبت‌نام جدید در کلاس شما',
         body: `${user?.name || 'کاربر'} در کلاس "${workshopTitle}" ثبت‌نام کرد.`,
         type: 'workshop',
@@ -112,7 +107,7 @@ export class WorkshopService {
     }
   }
 
-  private async notifyWorkshopCancelled(workshop: any, projectId: string) {
+  private async notifyWorkshopCancelled(workshop: any) {
     // ── به همه کاربرانی که ثبت‌نام کردن ──
     const enrollments = await db
       .select({ userId: workshopEnrollments.userId })
@@ -122,7 +117,6 @@ export class WorkshopService {
     for (const enrollment of enrollments) {
       await sendNotification({
         userId: enrollment.userId,
-        projectId,
         ...NotificationTemplates.workshopCancelled(workshop.title),
         targetType: 'workshop',
         targetId: workshop.id,
@@ -130,7 +124,7 @@ export class WorkshopService {
     }
   }
 
-  private async notifyWorkshopRescheduled(workshop: any, newDate: Date, projectId: string) {
+  private async notifyWorkshopRescheduled(workshop: any, newDate: Date) {
     // ── به همه کاربرانی که ثبت‌نام کردن ──
     const enrollments = await db
       .select({ userId: workshopEnrollments.userId })
@@ -142,7 +136,6 @@ export class WorkshopService {
     for (const enrollment of enrollments) {
       await sendNotification({
         userId: enrollment.userId,
-        projectId,
         ...NotificationTemplates.workshopRescheduled(workshop.title, formattedDate),
         targetType: 'workshop',
         targetId: workshop.id,
@@ -177,7 +170,6 @@ export class WorkshopService {
 
     const conditions: SQL[] = [
       eq(workshops.isPublished, true),
-      eq(workshops.projectId, query.projectId),
     ];
 
     if (query.category) {
@@ -288,7 +280,6 @@ export class WorkshopService {
         .orderBy(orderBy)
         .limit(limit)
         .offset(offset),
-
       db.select({ count: sql<number>`count(*)` })
         .from(workshops)
         .where(where),
@@ -304,7 +295,7 @@ export class WorkshopService {
   }
 
   // ── دریافت جزئیات کلاس با ID ──
-  async getById(id: string, projectId: string, userId?: string) {
+  async getById(id: string, userId?: string) {
     const [workshop] = await db
       .select({
         id: workshops.id,
@@ -334,7 +325,7 @@ export class WorkshopService {
       })
       .from(workshops)
       .leftJoin(users, eq(workshops.instructorId, users.id))
-      .where(and(eq(workshops.id, id), eq(workshops.projectId, projectId)))
+      .where(eq(workshops.id, id))
       .limit(1);
 
     if (!workshop) {
@@ -397,7 +388,7 @@ export class WorkshopService {
   }
 
   // ── دریافت جزئیات کلاس با Slug ──
-  async getBySlug(slug: string, projectId: string, userId?: string) {
+  async getBySlug(slug: string, userId?: string) {
     const [workshop] = await db
       .select({
         id: workshops.id,
@@ -427,7 +418,7 @@ export class WorkshopService {
       })
       .from(workshops)
       .leftJoin(users, eq(workshops.instructorId, users.id))
-      .where(and(eq(workshops.slug, slug), eq(workshops.projectId, projectId)))
+      .where(eq(workshops.slug, slug))
       .limit(1);
 
     if (!workshop) {
@@ -504,7 +495,6 @@ export class WorkshopService {
         endDate: data.endDate,
         location: data.location || null,
         requirements: data.requirements || null,
-        projectId: data.projectId,
         instructorId: data.instructorId,
         categoryId: data.categoryId,
         discountPercent: data.discountPercent || null,
@@ -519,11 +509,11 @@ export class WorkshopService {
   }
 
   // ── بروزرسانی کلاس ──
-  async update(id: string, projectId: string, data: UpdateWorkshopData) {
+  async update(id: string, data: UpdateWorkshopData) {
     const [existing] = await db
       .select()
       .from(workshops)
-      .where(and(eq(workshops.id, id), eq(workshops.projectId, projectId)))
+      .where(eq(workshops.id, id))
       .limit(1);
 
     if (!existing) {
@@ -538,7 +528,7 @@ export class WorkshopService {
 
     // ── اگه کلاس لغو شد ──
     if (data.status === 'cancelled' && existing.status !== 'cancelled') {
-      await this.notifyWorkshopCancelled(existing, projectId);
+      await this.notifyWorkshopCancelled(existing);
     }
 
     // ── اگه زمان کلاس تغییر کرد ──
@@ -546,17 +536,17 @@ export class WorkshopService {
       data.startDate &&
       data.startDate.getTime() !== existing.startDate.getTime()
     ) {
-      await this.notifyWorkshopRescheduled(existing, data.startDate, projectId);
+      await this.notifyWorkshopRescheduled(existing, data.startDate);
     }
 
     return { success: true, data: updated };
   }
 
   // ── حذف کلاس ──
-  async remove(id: string, projectId: string) {
+  async remove(id: string) {
     const [deleted] = await db
       .delete(workshops)
-      .where(and(eq(workshops.id, id), eq(workshops.projectId, projectId)))
+      .where(eq(workshops.id, id))
       .returning();
 
     if (!deleted) {
@@ -620,7 +610,7 @@ export class WorkshopService {
     });
 
     // ── نوتیف ──
-    await this.notifyWorkshopEnrollment(userId, workshop.title, workshop.projectId, workshopId, isFree);
+    await this.notifyWorkshopEnrollment(userId, workshop.title, workshopId, isFree);
 
     return {
       success: true,
@@ -664,7 +654,7 @@ export class WorkshopService {
   }
 
   // ── کلاس‌های من ──
-  async myEnrollments(userId: string, projectId: string) {
+  async myEnrollments(userId: string) {
     const data = await db
       .select({
         enrollment: {
@@ -693,10 +683,7 @@ export class WorkshopService {
       .from(workshopEnrollments)
       .leftJoin(workshops, eq(workshopEnrollments.workshopId, workshops.id))
       .leftJoin(users, eq(workshops.instructorId, users.id))
-      .where(and(
-        eq(workshopEnrollments.userId, userId),
-        eq(workshops.projectId, projectId)
-      ))
+      .where(eq(workshopEnrollments.userId, userId))
       .orderBy(desc(workshops.startDate));
 
     return { success: true, data };

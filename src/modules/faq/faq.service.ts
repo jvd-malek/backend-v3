@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { faqs } from '../../db/schema/index.js';
 import { eq, and, isNull, or } from 'drizzle-orm';
@@ -73,7 +74,7 @@ export class FaqService {
         targetId?: string;
         isActive?: boolean;
     }) {
-        const conditions = [];
+        const conditions: SQL[] = [];
 
         if (query.targetType) {
             conditions.push(eq(faqs.targetType, query.targetType as any));
@@ -104,12 +105,10 @@ export class FaqService {
             targetId?: string;
             order?: number;
         },
-        projectId: string
     ) {
         const [created] = await db
             .insert(faqs)
             .values({
-                projectId,
                 question: body.question,
                 answer: body.answer,
                 targetType: body.targetType as any,

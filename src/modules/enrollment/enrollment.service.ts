@@ -6,11 +6,10 @@ import { sendNotification, NotificationTemplates } from '../../utils/notificatio
 export class EnrollmentService {
 
   // ── Helpers for notifications ──
-  private async notifyEnrollmentSuccess(userId: string, courseTitle: string, projectId: string, courseId: string) {
+  private async notifyEnrollmentSuccess(userId: string, courseTitle: string, courseId: string) {
     // ── به کاربر ──
     await sendNotification({
       userId,
-      projectId,
       ...NotificationTemplates.enrollmentSuccess(courseTitle),
       targetType: 'course',
       targetId: courseId,
@@ -32,7 +31,6 @@ export class EnrollmentService {
 
       await sendNotification({
         userId: course.instructorId,
-        projectId,
         ...NotificationTemplates.newInstructorEnrollment(courseTitle, user?.name || 'کاربر'),
         targetType: 'course',
         targetId: courseId,
@@ -41,7 +39,7 @@ export class EnrollmentService {
   }
 
   // ── ثبت‌نام در دوره (برای دوره‌های رایگان) ──
-  async enroll(userId: string, projectId: string, courseId: string) {
+  async enroll(userId: string, courseId: string) {
     // Check if already enrolled
     const [existing] = await db
       .select()
@@ -53,11 +51,10 @@ export class EnrollmentService {
       return { success: false, error: 'Already enrolled in this course' };
     }
 
-    // Get course — must belong to the project
     const [course] = await db
       .select()
       .from(courses)
-      .where(and(eq(courses.id, courseId), eq(courses.projectId, projectId)))
+      .where(eq(courses.id, courseId))
       .limit(1);
 
     if (!course) {
@@ -101,7 +98,7 @@ export class EnrollmentService {
     });
 
     // ── نوتیف ──
-    await this.notifyEnrollmentSuccess(userId, course.title, projectId, courseId);
+    await this.notifyEnrollmentSuccess(userId, course.title, courseId);
 
     return {
       success: true,
@@ -152,20 +149,20 @@ export class EnrollmentService {
 
     // ── گرفتن اطلاعات دوره برای نوتیف ──
     const [course] = await db
-      .select({ title: courses.title, projectId: courses.projectId })
+      .select({ title: courses.title })
       .from(courses)
       .where(eq(courses.id, courseId))
       .limit(1);
 
     if (course) {
-      await this.notifyEnrollmentSuccess(userId, course.title, course.projectId, courseId);
+      await this.notifyEnrollmentSuccess(userId, course.title, courseId);
     }
 
     return { success: true, data: enrollment };
   }
 
   // ── دریافت ثبت‌نام‌های من ──
-  async getMyEnrollments(userId: string, projectId: string) {
+  async getMyEnrollments(userId: string) {
     // ── ۱. دوره‌های ثبت‌نام‌شده + دوره‌هایی که کاربر جلسه‌ای دیده ──
     const enrolledCourseIds = await db
       .select({ courseId: enrollments.courseId })
@@ -223,7 +220,6 @@ export class EnrollmentService {
       .leftJoin(users, eq(courses.instructorId, users.id))
       .where(and(
         inArray(courses.id, allCourseIds),
-        eq(courses.projectId, projectId)
       ));
 
     // ── ۴. پیشرفت هر دوره ──

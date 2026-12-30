@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { assessments, users } from '../../db/schema/index.js';
 import { eq, and, desc, sql } from 'drizzle-orm';
@@ -5,7 +6,6 @@ import { sendNotification } from '../../utils/notification.js';
 
 export interface CreateAssessmentData {
     userId: string;
-    projectId: string;
     fullName: string;
     phone: string;
     description?: string;
@@ -15,13 +15,12 @@ export interface CreateAssessmentData {
 export class AssessmentService {
 
     // ── چک کردن سهم رایگان ──
-    async checkFreeSlot(userId: string, projectId: string) {
+    async checkFreeSlot(userId: string) {
         const [existing] = await db
             .select()
             .from(assessments)
             .where(and(
                 eq(assessments.userId, userId),
-                eq(assessments.projectId, projectId),
                 eq(assessments.isFree, true),
                 eq(assessments.usedFreeSlot, true)
             ))
@@ -36,7 +35,7 @@ export class AssessmentService {
     // ── ایجاد ارزیابی ──
     async create(data: CreateAssessmentData) {
         // ── چک سهم رایگان ──
-        const freeSlot = await this.checkFreeSlot(data.userId, data.projectId);
+        const freeSlot = await this.checkFreeSlot(data.userId);
         if (!freeSlot.hasFreeSlot) {
             return { success: false, error: freeSlot.message };
         }
@@ -45,7 +44,6 @@ export class AssessmentService {
             .insert(assessments)
             .values({
                 userId: data.userId,
-                projectId: data.projectId,
                 fullName: data.fullName,
                 phone: data.phone,
                 description: data.description,
@@ -64,7 +62,6 @@ export class AssessmentService {
         for (const admin of admins) {
             await sendNotification({
                 userId: admin.id,
-                projectId: data.projectId,
                 title: '📝 درخواست ارزیابی جدید',
                 body: `کاربر ${data.fullName} یک درخواست ارزیابی جدید ثبت کرده است.`,
                 type: 'system',
@@ -77,14 +74,11 @@ export class AssessmentService {
     }
 
     // ── دریافت ارزیابی‌های کاربر ──
-    async getMyAssessments(userId: string, projectId: string) {
+    async getMyAssessments(userId: string) {
         const data = await db
             .select()
             .from(assessments)
-            .where(and(
-                eq(assessments.userId, userId),
-                eq(assessments.projectId, projectId)
-            ))
+            .where(eq(assessments.userId, userId))
             .orderBy(desc(assessments.createdAt));
 
         return { success: true, data };
@@ -111,12 +105,12 @@ export class AssessmentService {
     }
 
     // ── لیست ارزیابی‌ها (ادمین) ──
-    async list(projectId: string, filters?: { status?: string; page?: number; limit?: number }) {
+    async list(filters?: { status?: string; page?: number; limit?: number }) {
         const page = filters?.page || 1;
         const limit = filters?.limit || 10;
         const offset = (page - 1) * limit;
 
-        const conditions = [eq(assessments.projectId, projectId)];
+        const conditions: SQL[] = [];
         if (filters?.status) {
             conditions.push(eq(assessments.status, filters.status as any));
         }
@@ -147,7 +141,7 @@ export class AssessmentService {
     }
 
     // ── بروزرسانی وضعیت (ادمین) ──
-    async updateStatus(id: string, projectId: string, status: 'pending' | 'reviewing' | 'completed' | 'cancelled') {
+    async updateStatus(id: string, status: 'pending' | 'reviewing' | 'completed' | 'cancelled') {
         const [updated] = await db
             .update(assessments)
             .set({
@@ -155,7 +149,7 @@ export class AssessmentService {
                 reviewedAt: status === 'completed' ? new Date() : undefined,
                 updatedAt: new Date(),
             })
-            .where(and(eq(assessments.id, id), eq(assessments.projectId, projectId)))
+            .where(eq(assessments.id, id))
             .returning();
 
         if (!updated) {
@@ -166,7 +160,6 @@ export class AssessmentService {
         if (status === 'completed') {
             await sendNotification({
                 userId: updated.userId,
-                projectId,
                 title: '✅ نتیجه ارزیابی شما آماده است',
                 body: 'نتیجه ارزیابی دستخط شما توسط استاد بررسی شد. لطفاً وارد پنل کاربری خود شوید.',
                 type: 'system',
@@ -181,7 +174,6 @@ export class AssessmentService {
     // ── ثبت نتیجه (ادمین) ──
     async addResult(
         id: string,
-        projectId: string,
         result: {
             text: string;
             file?: string;
@@ -196,7 +188,7 @@ export class AssessmentService {
                 reviewedAt: new Date(),
                 updatedAt: new Date(),
             })
-            .where(and(eq(assessments.id, id), eq(assessments.projectId, projectId)))
+            .where(eq(assessments.id, id))
             .returning();
 
         if (!updated) {
@@ -206,7 +198,6 @@ export class AssessmentService {
         // ── نوتیف به کاربر ──
         await sendNotification({
             userId: updated.userId,
-            projectId,
             title: '✅ نتیجه ارزیابی شما آماده است',
             body: 'نتیجه ارزیابی دستخط شما توسط استاد بررسی شد. لطفاً وارد پنل کاربری خود شوید.',
             type: 'system',

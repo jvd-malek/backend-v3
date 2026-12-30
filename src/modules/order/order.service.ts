@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
   orders,
@@ -66,7 +67,6 @@ export class OrderService {
   }
 
   private async resolveItems(
-    projectId: string,
     userId: string,
     items: OrderItem[]
   ): Promise<
@@ -82,7 +82,7 @@ export class OrderService {
         const [course] = await db
           .select()
           .from(courses)
-          .where(and(eq(courses.id, item.targetId), eq(courses.projectId, projectId)))
+          .where(eq(courses.id, item.targetId))
           .limit(1);
 
         if (!course) return { success: false, error: `Course not found: ${item.targetId}` };
@@ -120,7 +120,7 @@ export class OrderService {
         const [product] = await db
           .select()
           .from(products)
-          .where(and(eq(products.id, item.targetId), eq(products.projectId, projectId)))
+          .where(eq(products.id, item.targetId))
           .limit(1);
 
         if (!product) return { success: false, error: `Product not found: ${item.targetId}` };
@@ -169,7 +169,7 @@ export class OrderService {
         const [plan] = await db
           .select()
           .from(subscriptions)
-          .where(and(eq(subscriptions.id, item.targetId), eq(subscriptions.projectId, projectId)))
+          .where(eq(subscriptions.id, item.targetId))
           .limit(1);
 
         if (!plan) return { success: false, error: 'Subscription plan not found' };
@@ -199,7 +199,7 @@ export class OrderService {
         const [workshop] = await db
           .select()
           .from(workshops)
-          .where(and(eq(workshops.id, item.targetId), eq(workshops.projectId, projectId)))
+          .where(eq(workshops.id, item.targetId))
           .limit(1);
 
         if (!workshop) return { success: false, error: `Workshop not found: ${item.targetId}` };
@@ -239,7 +239,6 @@ export class OrderService {
   }
 
   private async resolveCoupon(
-    projectId: string,
     userId: string,
     couponCode: string,
     totalPrice: number
@@ -257,7 +256,7 @@ export class OrderService {
     const [coupon] = await db
       .select()
       .from(coupons)
-      .where(and(eq(coupons.code, couponCode), eq(coupons.isActive, true), eq(coupons.projectId, projectId)))
+      .where(and(eq(coupons.code, couponCode), eq(coupons.isActive, true)))
       .limit(1);
 
     if (!coupon) return { success: false, error: 'Invalid coupon code' };
@@ -573,10 +572,7 @@ export class OrderService {
         const [cart] = await tx
           .select()
           .from(carts)
-          .where(and(
-            eq(carts.userId, order.userId),
-            eq(carts.projectId, order.projectId)
-          ))
+          .where(eq(carts.userId, order.userId))
           .limit(1);
 
         if (cart) {
@@ -595,10 +591,9 @@ export class OrderService {
     };
   }
 
-  private async notifyOrderCreated(order: any, projectId: string) {
+  private async notifyOrderCreated(order: any) {
     await sendNotification({
       userId: order.userId,
-      projectId,
       ...NotificationTemplates.orderCreated(order.id),
       targetType: 'order',
       targetId: order.id,
@@ -618,7 +613,6 @@ export class OrderService {
     for (const admin of admins) {
       await sendNotification({
         userId: admin.id,
-        projectId,
         ...NotificationTemplates.newOrderForAdmin(order.id, user?.name || 'کاربر'),
         targetType: 'order',
         targetId: order.id,
@@ -626,11 +620,10 @@ export class OrderService {
     }
   }
 
-  private async notifyOrderStatusChanged(order: any, status: string, projectId: string) {
+  private async notifyOrderStatusChanged(order: any, status: string) {
     if (status === 'cancelled') {
       await sendNotification({
         userId: order.userId,
-        projectId,
         ...NotificationTemplates.orderCancelled(order.id),
         targetType: 'order',
         targetId: order.id,
@@ -638,7 +631,6 @@ export class OrderService {
     } else {
       await sendNotification({
         userId: order.userId,
-        projectId,
         ...NotificationTemplates.orderStatusChanged(order.id, status),
         targetType: 'order',
         targetId: order.id,
@@ -646,14 +638,13 @@ export class OrderService {
     }
   }
 
-  private async notifyCouponUsage(couponId: string, userId: string, projectId: string) {
+  private async notifyCouponUsage(couponId: string, userId: string) {
     const couponService = new CouponService();
-    await couponService.notifyCouponUsage(couponId, userId, projectId);
+    await couponService.notifyCouponUsage(couponId, userId);
   }
 
   async create(
     userId: string,
-    projectId: string,
     body: CreateOrderBody
   ) {
     // ── ۱. دریافت اطلاعات کاربر ──
@@ -684,7 +675,7 @@ export class OrderService {
       const [cart] = await db
         .select()
         .from(carts)
-        .where(and(eq(carts.userId, userId), eq(carts.projectId, projectId)))
+        .where(eq(carts.userId, userId))
         .limit(1);
 
       if (!cart) {
@@ -715,7 +706,7 @@ export class OrderService {
     }
 
     // ── ۳. حل آیتم‌ها ──
-    const itemsResult = await this.resolveItems(projectId, userId, items);
+    const itemsResult = await this.resolveItems(userId, items);
     if (!itemsResult.success) return itemsResult;
     const { resolvedItems, totalPrice } = itemsResult;
 
@@ -727,7 +718,7 @@ export class OrderService {
 
     if (body.couponCode) {
       couponCode = body.couponCode;
-      const couponResult = await this.resolveCoupon(projectId, userId, body.couponCode, totalPrice);
+      const couponResult = await this.resolveCoupon(userId, body.couponCode, totalPrice);
       if (!couponResult.success) return couponResult;
 
       couponId = couponResult.couponId;
@@ -772,7 +763,6 @@ export class OrderService {
           .insert(orders)
           .values({
             userId,
-            projectId,
             status: 'paid',
             totalPrice,
             discountAmount,
@@ -807,7 +797,7 @@ export class OrderService {
           const [cart] = await tx
             .select()
             .from(carts)
-            .where(and(eq(carts.userId, userId), eq(carts.projectId, projectId)))
+            .where(eq(carts.userId, userId))
             .limit(1);
           if (cart) {
             await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
@@ -817,9 +807,9 @@ export class OrderService {
         return created;
       });
 
-      await this.notifyOrderCreated(order, projectId);
+      await this.notifyOrderCreated(order);
       if (couponId && couponCode) {
-        await this.notifyCouponUsage(couponId, userId, projectId);
+        await this.notifyCouponUsage(couponId, userId);
       }
 
       return { success: true, data: order, message: 'Order completed' };
@@ -832,7 +822,6 @@ export class OrderService {
           .insert(orders)
           .values({
             userId,
-            projectId,
             status: 'pending',
             totalPrice,
             discountAmount,
@@ -890,9 +879,9 @@ export class OrderService {
         .set({ authority: paymentResult.data?.authority || null })
         .where(eq(orders.id, order.id));
 
-      await this.notifyOrderCreated(order, projectId);
+      await this.notifyOrderCreated(order);
       if (couponId && couponCode) {
-        await this.notifyCouponUsage(couponId, userId, projectId);
+        await this.notifyCouponUsage(couponId, userId);
       }
 
       return {
@@ -913,7 +902,6 @@ export class OrderService {
           .insert(orders)
           .values({
             userId,
-            projectId,
             status: 'pending',
             totalPrice,
             discountAmount,
@@ -1005,9 +993,9 @@ export class OrderService {
         })
         .where(eq(orders.id, order.id));
 
-      await this.notifyOrderCreated(order, projectId);
+      await this.notifyOrderCreated(order);
       if (couponId && couponCode) {
-        await this.notifyCouponUsage(couponId, userId, projectId);
+        await this.notifyCouponUsage(couponId, userId);
       }
 
       return {
@@ -1024,16 +1012,15 @@ export class OrderService {
   // list / myOrders / getById / updateStatus
   // ──────────────────────────────────────────────
 
-  async list(projectId: string, page: number, limit: number, status?: string) {
+  async list(page: number, limit: number, status?: string) {
     const offset = (page - 1) * limit;
-    const conditions = [eq(orders.projectId, projectId)];
+    const conditions: SQL[] = [];
     if (status) conditions.push(eq(orders.status, status as any));
     const where = and(...conditions);
 
     const data = await db
       .select({
         id: orders.id,
-        projectId: orders.projectId,
         userId: orders.userId,
         status: orders.status,
         totalPrice: orders.totalPrice,
@@ -1082,9 +1069,9 @@ export class OrderService {
     };
   }
 
-  async myOrders(userId: string, projectId: string, page: number, limit: number) {
+  async myOrders(userId: string, page: number, limit: number) {
     const offset = (page - 1) * limit;
-    const conditions = [eq(orders.userId, userId), eq(orders.projectId, projectId)];
+    const conditions = [eq(orders.userId, userId)];
     const where = and(...conditions);
 
     const data = await db
@@ -1109,11 +1096,10 @@ export class OrderService {
     };
   }
 
-  async getById(id: string, projectId: string, user: FastifyJWT['user']) {
+  async getById(id: string, user: FastifyJWT['user']) {
     const [order] = await db
       .select({
         id: orders.id,
-        projectId: orders.projectId,
         userId: orders.userId,
         status: orders.status,
         totalPrice: orders.totalPrice,
@@ -1143,7 +1129,7 @@ export class OrderService {
       })
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
-      .where(and(eq(orders.id, id), eq(orders.projectId, projectId)))
+      .where(eq(orders.id, id))
       .limit(1);
 
     if (!order) return { success: false, error: 'Order not found' };
@@ -1173,16 +1159,16 @@ export class OrderService {
     return { success: true, data: { ...order, items } };
   }
 
-  async updateStatus(id: string, projectId: string, status: string) {
+  async updateStatus(id: string, status: string) {
     const [updated] = await db
       .update(orders)
       .set({ status: status as any, updatedAt: new Date() })
-      .where(and(eq(orders.id, id), eq(orders.projectId, projectId)))
+      .where(eq(orders.id, id))
       .returning();
 
     if (!updated) return { success: false, error: 'Order not found' };
 
-    await this.notifyOrderStatusChanged(updated, status, projectId);
+    await this.notifyOrderStatusChanged(updated, status);
     return { success: true, data: updated };
   }
 }

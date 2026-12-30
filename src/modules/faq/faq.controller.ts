@@ -33,7 +33,6 @@ export class FaqController {
                 : request.query.isActive === 'false'
                 ? false
                 : undefined;
-
         const result = await this.faqService.listForAdmin({
             targetType: request.query.targetType,
             targetId: request.query.targetId,
@@ -54,8 +53,7 @@ export class FaqController {
         }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.faqService.create(request.body, projectId);
+        const result = await this.faqService.create(request.body);
         return reply.status(201).send(result);
     }
 

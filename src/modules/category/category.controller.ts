@@ -5,8 +5,7 @@ export class CategoryController {
   constructor(private categoryService: CategoryService) {}
 
   async getTree(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-    const result = await this.categoryService.getTree(projectId);
+    const result = await this.categoryService.getTree();
     return reply.send(result);
   }
 
@@ -14,8 +13,7 @@ export class CategoryController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.categoryService.getById(request.params.id, projectId);
+    const result = await this.categoryService.getById(request.params.id);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -26,8 +24,7 @@ export class CategoryController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.categoryService.create({ ...request.body, projectId });
+    const result = await this.categoryService.create({ ...request.body });
     return reply.status(201).send(result);
   }
 
@@ -38,8 +35,7 @@ export class CategoryController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.categoryService.update(request.params.id, projectId, request.body);
+    const result = await this.categoryService.update(request.params.id, request.body);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -48,8 +44,7 @@ export class CategoryController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.categoryService.remove(request.params.id, projectId);
+    const result = await this.categoryService.remove(request.params.id);
     if (!result.success) return reply.status(400).send(result);
     return reply.send(result);
   }

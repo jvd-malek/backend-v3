@@ -17,7 +17,6 @@ export interface SearchQuery {
   type?: SearchType;
   page: number;
   limit: number;
-  projectId: string;
 }
 
 export class SearchService {
@@ -25,7 +24,6 @@ export class SearchService {
     const page = Math.max(1, query.page || 1);
     const limit = Math.min(100, Math.max(1, query.limit || 10));
     const type = query.type || 'all';
-    const projectId = query.projectId;
     const offset = (page - 1) * limit;
 
     const empty = {
@@ -54,7 +52,6 @@ export class SearchService {
 
       const conditions: SQL[] = [
         eq(courses.isPublished, true),
-        eq(courses.projectId, projectId),
       ];
       if (where) conditions.push(where);
       const finalWhere = and(...conditions);
@@ -116,7 +113,6 @@ export class SearchService {
 
       const conditions: SQL[] = [
         eq(articles.isPublished, true),
-        eq(articles.projectId, projectId),
       ];
       if (where) conditions.push(where);
       const finalWhere = and(...conditions);
@@ -169,7 +165,7 @@ export class SearchService {
         description: products.description,
       });
 
-      const conditions: SQL[] = [eq(products.projectId, projectId)];
+      const conditions: SQL[] = [];
       if (where) conditions.push(where);
       const finalWhere = and(...conditions);
 
@@ -220,7 +216,6 @@ export class SearchService {
 
       const conditions: SQL[] = [
         eq(workshops.isPublished, true),
-        eq(workshops.projectId, projectId),
       ];
       if (where) conditions.push(where);
       const finalWhere = and(...conditions);
@@ -306,7 +301,6 @@ export class SearchService {
 
   // ── Suggest (برای autocomplete) ──
   async suggest(query: SearchQuery) {
-    const projectId = query.projectId;
     const limit = Math.min(20, Math.max(1, query.limit || 5));
     const q = query.q?.trim();
 
@@ -324,10 +318,9 @@ export class SearchService {
               _type: sql<string>`'course'`,
             })
             .from(courses)
-            .where(and(eq(courses.isPublished, true), eq(courses.projectId, projectId)))
+            .where(eq(courses.isPublished, true))
             .orderBy(desc(courses.createdAt))
             .limit(limit),
-
           db
             .select({
               id: articles.id,
@@ -337,10 +330,9 @@ export class SearchService {
               _type: sql<string>`'article'`,
             })
             .from(articles)
-            .where(and(eq(articles.isPublished, true), eq(articles.projectId, projectId)))
+            .where(eq(articles.isPublished, true))
             .orderBy(desc(articles.createdAt))
             .limit(limit),
-
           db
             .select({
               id: products.id,
@@ -351,10 +343,8 @@ export class SearchService {
               _type: sql<string>`'product'`,
             })
             .from(products)
-            .where(eq(products.projectId, projectId))
             .orderBy(desc(products.createdAt))
             .limit(limit),
-
           db
             .select({
               id: workshops.id,
@@ -365,7 +355,7 @@ export class SearchService {
               _type: sql<string>`'workshop'`,
             })
             .from(workshops)
-            .where(and(eq(workshops.isPublished, true), eq(workshops.projectId, projectId)))
+            .where(eq(workshops.isPublished, true))
             .orderBy(desc(workshops.createdAt))
             .limit(limit),
         ]);
@@ -387,7 +377,6 @@ export class SearchService {
       type: 'all',
       page: 1,
       limit,
-      projectId,
     });
 
     return {

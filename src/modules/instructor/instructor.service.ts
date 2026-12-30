@@ -5,7 +5,6 @@ import { eq, and, desc, sql, type SQL } from 'drizzle-orm';
 export interface InstructorQuery {
   page?: number;
   limit?: number;
-  projectId: string;
   search?: string;
 }
 
@@ -86,7 +85,7 @@ export class InstructorService {
   }
 
   // ── دریافت مدرس با ID ──
-  async getById(instructorId: string, projectId: string) {
+  async getById(instructorId: string) {
     const [instructor] = await db
       .select({
         id: users.id,
@@ -154,13 +153,12 @@ export class InstructorService {
   }
 
   // ── دریافت دوره‌های یک مدرس ──
-  async getCourses(instructorId: string, projectId: string, limit?: number) {
+  async getCourses(instructorId: string, limit?: number) {
     const query = db
       .select()
       .from(courses)
       .where(and(
         eq(courses.instructorId, instructorId),
-        eq(courses.projectId, projectId),
         eq(courses.isPublished, true)
       ))
       .orderBy(desc(courses.createdAt));
@@ -174,13 +172,12 @@ export class InstructorService {
   }
 
   // ── دریافت ورکشاپ‌های یک مدرس ──
-  async getWorkshops(instructorId: string, projectId: string, limit?: number) {
+  async getWorkshops(instructorId: string, limit?: number) {
     const query = db
       .select()
       .from(workshops)
       .where(and(
         eq(workshops.instructorId, instructorId),
-        eq(workshops.projectId, projectId),
         eq(workshops.isPublished, true)
       ))
       .orderBy(desc(workshops.createdAt));
@@ -194,13 +191,12 @@ export class InstructorService {
   }
 
   // ── دریافت مقالات یک مدرس ──
-  async getArticles(instructorId: string, projectId: string, limit?: number) {
+  async getArticles(instructorId: string, limit?: number) {
     const query = db
       .select()
       .from(articles)
       .where(and(
         eq(articles.authorId, instructorId),
-        eq(articles.projectId, projectId),
         eq(articles.isPublished, true)
       ))
       .orderBy(desc(articles.createdAt));
@@ -214,12 +210,12 @@ export class InstructorService {
   }
 
   // ── دریافت همه محتوای یک مدرس ──
-  async getFullContent(instructorId: string, projectId: string, limit?: number) {
+  async getFullContent(instructorId: string, limit?: number) {
     const [profile, courses, workshopsData, articlesData] = await Promise.all([
       this.getProfile(instructorId),
-      this.getCourses(instructorId, projectId, limit),
-      this.getWorkshops(instructorId, projectId, limit),
-      this.getArticles(instructorId, projectId, limit),
+      this.getCourses(instructorId, limit),
+      this.getWorkshops(instructorId, limit),
+      this.getArticles(instructorId, limit),
     ]);
 
     if (!profile.success) return profile;

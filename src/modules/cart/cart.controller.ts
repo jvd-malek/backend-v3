@@ -6,8 +6,7 @@ export class CartController {
 
   async getCart(request: FastifyRequest, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-    const result = await this.cartService.getCart(user.id, projectId);
+    const result = await this.cartService.getCart(user.id);
 
     return reply.send(result);
   }
@@ -24,10 +23,8 @@ export class CartController {
     reply: FastifyReply
   ) {
     const user = request.user;
-    const projectId = request.project?.id as string;
     const result = await this.cartService.addItem(
       user.id,
-      projectId,
       request.body.targetType,
       request.body.targetId,
       request.body.quantity || 1,
@@ -38,23 +35,20 @@ export class CartController {
 
   async mergeItems(request: FastifyRequest<{ Body: { items: Array<{ targetType: string; targetId: string; quantity: number }> } }>, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-    const result = await this.cartService.mergeItems(user.id, projectId, request.body.items);
+    const result = await this.cartService.mergeItems(user.id, request.body.items);
     return reply.send(result);
   }
 
   async removeItem(request: FastifyRequest<{ Params: { itemId: string } }>, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-    const result = await this.cartService.removeItem(user.id, projectId, request.params.itemId);
+    const result = await this.cartService.removeItem(user.id, request.params.itemId);
     return reply.send(result);
   }
 
   // 🆕 حذف کل محصول
   async removeProduct(request: FastifyRequest<{ Params: { productId: string } }>, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-    const result = await this.cartService.removeProductFromCart(user.id, projectId, request.params.productId);
+    const result = await this.cartService.removeProductFromCart(user.id, request.params.productId);
     return reply.send(result);
   }
 
@@ -64,10 +58,8 @@ export class CartController {
     Body: { quantity: number };
   }>, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
     const result = await this.cartService.updateItemQuantity(
       user.id,
-      projectId,
       request.params.itemId,
       request.body.quantity
     );
@@ -77,8 +69,7 @@ export class CartController {
 
   async clearCart(request: FastifyRequest, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-    const result = await this.cartService.clearCart(user.id, projectId);
+    const result = await this.cartService.clearCart(user.id);
     return reply.send(result);
   }
 }

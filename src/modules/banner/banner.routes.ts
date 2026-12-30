@@ -3,10 +3,8 @@ import { BannerController } from './banner.controller.js';
 import { BannerService } from './banner.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function bannerRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
   const service = new BannerService();
   const controller = new BannerController(service);
 

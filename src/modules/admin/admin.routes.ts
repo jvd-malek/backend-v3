@@ -3,10 +3,8 @@ import { AdminController } from './admin.controller.js';
 import { AdminService } from './admin.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function adminRoutes(fastify: FastifyInstance) {
-  fastify.addHook('preHandler', resolveProject);
   const service = new AdminService();
   const controller = new AdminController(service);
   const pre = [verifyJWT, isAdmin] as any;

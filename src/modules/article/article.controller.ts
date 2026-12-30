@@ -25,8 +25,6 @@ export class ArticleController {
     ) {
         const page = parseInt(request.query.page || '1', 10);
         const limit = parseInt(request.query.limit || '10', 10);
-        const projectId = request.project?.id as string;
-
         const result = await this.articleService.list({
             page,
             limit,
@@ -39,15 +37,13 @@ export class ArticleController {
             maxViews: request.query.maxViews ? Number(request.query.maxViews) : undefined,
             authorId: request.query.authorId,
             minRating: request.query.minRating ? Number(request.query.minRating) : undefined,
-            projectId,
         });
 
         return reply.send(result);
     }
 
     async getBySlug(request: FastifyRequest<{ Params: { slug: string } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.articleService.getBySlug(request.params.slug, projectId);
+        const result = await this.articleService.getBySlug(request.params.slug);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
@@ -56,15 +52,13 @@ export class ArticleController {
         request: FastifyRequest<{ Params: { id: string } }>,
         reply: FastifyReply
     ) {
-        const projectId = request.project?.id as string;
-        const result = await this.articleService.getById(request.params.id, projectId);
+        const result = await this.articleService.getById(request.params.id);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async create(request: FastifyRequest, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
 
         if (user.role !== 'instructor' && user.role !== 'admin') {
             return reply.status(403).send({ success: false, error: 'Forbidden' });
@@ -78,8 +72,7 @@ export class ArticleController {
                 error: 'categoryId is required',
             });
         }
-
-        const result = await this.articleService.create(projectId, {
+        const result = await this.articleService.create({
             title: fields.title,
             slug: fields.slug,
             description: fields.description,
@@ -101,7 +94,6 @@ export class ArticleController {
         reply: FastifyReply
     ) {
         const user = request.user;
-        const projectId = request.project?.id as string;
 
         const contentType = request.headers['content-type'] || '';
         let updateData: Record<string, any> = {};
@@ -132,10 +124,8 @@ export class ArticleController {
         } else {
             updateData = request.body as Record<string, any>;
         }
-
         const result = await this.articleService.update(
             request.params.id,
-            projectId,
             user,
             updateData
         );
@@ -148,24 +138,21 @@ export class ArticleController {
     }
 
     async remove(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.articleService.remove(request.params.id, projectId);
+        const result = await this.articleService.remove(request.params.id);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async addSection(request: FastifyRequest<{ Params: { id: string }; Body: { title: string; content: string; imageUrl?: string; order: number } }>, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-        const result = await this.articleService.addSection(request.params.id, projectId, user, request.body);
+        const result = await this.articleService.addSection(request.params.id, user, request.body);
         if (!result.success) return reply.status(result.status || 400).send(result);
         return reply.status(201).send(result);
     }
 
     async updateSection(request: FastifyRequest<{ Params: { id: string; sectionId: string }; Body: Partial<{ title: string; content: string; imageUrl: string; order: number }> }>, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-        const result = await this.articleService.updateSection(request.params.sectionId, projectId, user, request.body);
+        const result = await this.articleService.updateSection(request.params.sectionId, user, request.body);
         if (!result.success) return reply.status(result.status || 400).send(result);
         return reply.send(result);
     }

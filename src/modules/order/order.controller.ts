@@ -12,8 +12,7 @@ export class OrderController {
   ) {
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const projectId = request.project?.id as string;
-    const result = await this.orderService.list(projectId, page, limit, request.query.status);
+    const result = await this.orderService.list(page, limit, request.query.status);
     return reply.send(result);
   }
 
@@ -24,10 +23,9 @@ export class OrderController {
     reply: FastifyReply
   ) {
     const user = request.user;
-    const projectId = request.project?.id as string;
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const result = await this.orderService.myOrders(user.id, projectId, page, limit);
+    const result = await this.orderService.myOrders(user.id, page, limit);
     return reply.send(result);
   }
 
@@ -36,8 +34,7 @@ export class OrderController {
     reply: FastifyReply
   ) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-    const result = await this.orderService.getById(request.params.id, projectId, user);
+    const result = await this.orderService.getById(request.params.id, user);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -65,11 +62,10 @@ export class OrderController {
     reply: FastifyReply
   ) {
     const user = request.user;
-    const projectId = request.project?.id as string;
     if (request.body.paymentMethod === 'manual' && user.role !== 'admin') {
       return reply.code(403).send({ success: false, error: 'Admin access required' });
     }
-    const result = await this.orderService.create(user.id, projectId, request.body);
+    const result = await this.orderService.create(user.id, request.body);
     if (!result.success) return reply.status(400).send(result);
     return reply.status(201).send(result);
   }
@@ -81,8 +77,7 @@ export class OrderController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-    const result = await this.orderService.updateStatus(request.params.id, projectId, request.body.status);
+    const result = await this.orderService.updateStatus(request.params.id, request.body.status);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }

@@ -11,12 +11,10 @@ import {
 } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 import { categories } from './category.js';
-import { projects } from './project.js';
 import { styles } from './style.js';
 
 export const articles = pgTable('articles', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
   title: varchar('title', { length: 255 }).notNull(),
   slug: varchar('slug', { length: 255 }).notNull(),
   description: text('description').notNull(),
@@ -36,5 +34,5 @@ export const articles = pgTable('articles', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
-  uq: unique('uq_articles_project_slug').on(t.projectId, t.slug),
+  uq: unique('uq_articles_slug').on(t.slug),
 }));

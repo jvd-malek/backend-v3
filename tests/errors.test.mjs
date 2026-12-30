@@ -32,10 +32,10 @@ test('validation, HTTP errors and logging', async t => {
     assert.equal(res.statusCode,400,url);
     assert.equal(res.json().code,'VALIDATION_ERROR',url);
   }
-  // Valid input reaches the project hook without a database query.
+  // Valid input reaches authentication without a database query.
   for (const payload of [order,{paymentMethod:'torobpay',fromCart:true}]) {
     const res = await app.inject({method:'POST',url:'/api/orders/',payload});
-    assert.match(res.json().message,/Project-Slug/);
+    assert.equal(res.statusCode,401);
   }
   for (const [path,status] of [['test-error',500],['test-limit',429],['unknown',404]]) {
     const res = await app.inject('/'+path+'?token=SECRET_QUERY');

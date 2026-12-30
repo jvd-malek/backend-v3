@@ -16,11 +16,9 @@ export class TicketController {
         reply: FastifyReply
     ) {
         const user = request.user;
-        const projectId = request.project?.id as string;
         const page = parseInt(request.query.page || '1', 10);
         const limit = parseInt(request.query.limit || '10', 10);
         const result = await this.ticketService.list(
-            projectId,
             user,
             page,
             limit,
@@ -32,30 +30,26 @@ export class TicketController {
 
     async create(request: FastifyRequest<{ Body: { subject: string; priority?: 'low' | 'medium' | 'high'; message: string } }>, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-        const result = await this.ticketService.create(projectId, user.id, request.body);
+        const result = await this.ticketService.create(user.id, request.body);
         return reply.status(201).send(result);
     }
 
     async getById(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-        const result = await this.ticketService.getById(request.params.id, projectId, user);
+        const result = await this.ticketService.getById(request.params.id, user);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async updateStatus(request: FastifyRequest<{ Params: { id: string }; Body: { status: 'open' | 'in_progress' | 'closed' } }>, reply: FastifyReply) {
-        const projectId = request.project?.id as string;
-        const result = await this.ticketService.updateStatus(request.params.id, projectId, request.body.status);
+        const result = await this.ticketService.updateStatus(request.params.id, request.body.status);
         if (!result.success) return reply.status(404).send(result);
         return reply.send(result);
     }
 
     async addMessage(request: FastifyRequest<{ Params: { id: string }; Body: { content: string; attachmentUrl?: string } }>, reply: FastifyReply) {
         const user = request.user;
-        const projectId = request.project?.id as string;
-        const result = await this.ticketService.addMessage(request.params.id, projectId, user, request.body);
+        const result = await this.ticketService.addMessage(request.params.id, user, request.body);
         if (!result.success) return reply.status(result.status || 400).send(result);
         return reply.status(201).send(result);
     }

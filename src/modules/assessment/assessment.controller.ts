@@ -7,18 +7,14 @@ export class AssessmentController {
 
   async checkFreeSlot(request: FastifyRequest, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-
-    const result = await this.assessmentService.checkFreeSlot(user.id, projectId);
+    const result = await this.assessmentService.checkFreeSlot(user.id);
     return reply.send(result);
   }
 
   // ── دریافت ارزیابی‌های من ──
   async getMyAssessments(request: FastifyRequest, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-
-    const result = await this.assessmentService.getMyAssessments(user.id, projectId);
+    const result = await this.assessmentService.getMyAssessments(user.id);
     return reply.send(result);
   }
 
@@ -40,17 +36,14 @@ export class AssessmentController {
   // ── ایجاد ارزیابی ──
   async create(request: FastifyRequest, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
 
     const { upload, fields } = await parseMultipartForm(request, 'assessments');
 
     if (!upload) {
       return reply.status(400).send({ success: false, error: 'عکس دستخط الزامی است' });
     }
-
     const result = await this.assessmentService.create({
       userId: user.id,
-      projectId,
       fullName: fields.fullName,
       phone: fields.phone || user.phone,
       handwritingImage: upload.filepath,
@@ -75,11 +68,9 @@ export class AssessmentController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-
-    const result = await this.assessmentService.list(projectId, {
+    const result = await this.assessmentService.list({
       status: request.query.status,
       page,
       limit,
@@ -96,11 +87,8 @@ export class AssessmentController {
     }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-
     const result = await this.assessmentService.updateStatus(
       request.params.id,
-      projectId,
       request.body.status
     );
 
@@ -116,7 +104,6 @@ export class AssessmentController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
 
     const contentType = request.headers['content-type'] || '';
     let body: { text: string; file?: string; score?: number };
@@ -132,10 +119,8 @@ export class AssessmentController {
     } else {
       body = request.body as any;
     }
-
     const result = await this.assessmentService.addResult(
       request.params.id,
-      projectId,
       body
     );
 

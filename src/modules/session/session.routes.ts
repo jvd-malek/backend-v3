@@ -3,10 +3,8 @@ import { SessionController } from './session.controller.js';
 import { SessionService } from './session.service.js';
 import { verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
-import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function sessionRoutes(fastify: FastifyInstance) {
-    fastify.addHook('preHandler', resolveProject);
     const sessionService = new SessionService();
     const controller = new SessionController(sessionService);
 

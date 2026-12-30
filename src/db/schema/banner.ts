@@ -8,7 +8,6 @@ import {
   timestamp,
   pgEnum,
 } from 'drizzle-orm/pg-core';
-import { projects } from './project.js';
 
 export const bannerTypeEnum = pgEnum('banner_type', [
   'category_discount',
@@ -28,7 +27,6 @@ export const bannerPositionEnum = pgEnum('banner_position', [
 
 export const banners = pgTable('banners', {
   id: uuid('id').defaultRandom().primaryKey(),
-  projectId: uuid('project_id').notNull().references(() => projects.id),
 
   title: varchar('title', { length: 255 }).notNull(),
   description: text('description'),
@@ -47,7 +45,6 @@ export const banners = pgTable('banners', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (t) => ({
-  projectIdx: t.projectId,
   typeIdx: t.type,
   positionIdx: t.position,
   activeIdx: t.isActive,

@@ -14,21 +14,12 @@ export class BannerController {
       limit?: string;
     };
   }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-
-    if (!projectId) {
-      return reply.status(400).send({
-        success: false,
-        error: 'Project ID is required'
-      });
-    }
 
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
     const isActive = request.query.isActive === 'true' ? true :
       request.query.isActive === 'false' ? false : undefined;
-
-    const result = await this.bannerService.list(projectId, {
+    const result = await this.bannerService.list({
       type: request.query.type,
       position: request.query.position,
       isActive,
@@ -45,19 +36,9 @@ export class BannerController {
       limit?: string;
     };
   }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-
-    if (!projectId) {
-      return reply.status(400).send({
-        success: false,
-        error: 'Project ID is required'
-      });
-    }
 
     const limit = parseInt(request.query.limit || '10', 10);
-
     const result = await this.bannerService.getActiveBanners(
-      projectId,
       request.query.position,
       limit
     );
@@ -66,32 +47,14 @@ export class BannerController {
   }
 
   async getById(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-
-    if (!projectId) {
-      return reply.status(400).send({
-        success: false,
-        error: 'Project ID is required'
-      });
-    }
-
-    const result = await this.bannerService.getById(request.params.id, projectId);
+    const result = await this.bannerService.getById(request.params.id);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
 
   async create(request: FastifyRequest, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-
-    if (!projectId) {
-      return reply.status(400).send({
-        success: false,
-        error: 'Project ID is required',
-      });
-    }
 
     const { upload, fields } = await parseMultipartForm(request, 'banners');
-
     const result = await this.bannerService.create({
       title: fields.title,
       description: fields.description,
@@ -104,7 +67,6 @@ export class BannerController {
       isActive: fields.isActive === 'true' || fields.isActive === true,
       startsAt: fields.startsAt || null,
       expiresAt: fields.expiresAt || null,
-      projectId,
     });
 
     return reply.status(201).send(result);
@@ -114,14 +76,6 @@ export class BannerController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
-
-    if (!projectId) {
-      return reply.status(400).send({
-        success: false,
-        error: 'Project ID is required',
-      });
-    }
 
     const contentType = request.headers['content-type'] || '';
     let updateData: Record<string, any> = {};
@@ -158,10 +112,8 @@ export class BannerController {
     } else {
       updateData = request.body as Record<string, any>;
     }
-
     const result = await this.bannerService.update(
       request.params.id,
-      projectId,
       updateData
     );
 
@@ -170,16 +122,7 @@ export class BannerController {
   }
 
   async remove(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-    const projectId = request.project?.id as string;
-
-    if (!projectId) {
-      return reply.status(400).send({
-        success: false,
-        error: 'Project ID is required'
-      });
-    }
-
-    const result = await this.bannerService.remove(request.params.id, projectId);
+    const result = await this.bannerService.remove(request.params.id);
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }

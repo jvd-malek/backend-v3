@@ -29,8 +29,6 @@ export class WorkshopController {
   ) {
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const projectId = request.project?.id as string;
-
     const result = await this.workshopService.list({
       page,
       limit,
@@ -45,7 +43,6 @@ export class WorkshopController {
       hasDiscount: request.query.hasDiscount === 'true',
       hasCapacity: request.query.hasCapacity === 'true',
       minRating: request.query.minRating ? Number(request.query.minRating) : undefined,
-      projectId,
     });
 
     return reply.send(result);
@@ -63,11 +60,8 @@ export class WorkshopController {
     } catch {
       // not logged in
     }
-
-    const projectId = request.project?.id as string;
     const result = await this.workshopService.getById(
       request.params.id,
-      projectId,
       userId
     );
 
@@ -90,11 +84,8 @@ export class WorkshopController {
     } catch {
       // not logged in
     }
-
-    const projectId = request.project?.id as string;
     const result = await this.workshopService.getBySlug(
       request.params.slug,
-      projectId,
       userId
     );
 
@@ -108,7 +99,6 @@ export class WorkshopController {
   // ── ایجاد کلاس ──
   async create(request: FastifyRequest, reply: FastifyReply) {
     const user = request.user;
-    const projectId = request.project?.id as string;
 
     if (user.role !== 'instructor' && user.role !== 'admin') {
       return reply.status(403).send({ success: false, error: 'Forbidden' });
@@ -136,7 +126,6 @@ export class WorkshopController {
         error: 'endDate is required',
       });
     }
-
     const result = await this.workshopService.create({
       title: fields.title,
       slug: fields.slug,
@@ -148,7 +137,6 @@ export class WorkshopController {
       endDate: new Date(fields.endDate),
       location: fields.location,
       requirements: fields.requirements,
-      projectId,
       instructorId: fields.instructorId || user.id,
       categoryId: fields.categoryId,
       discountPercent: fields.discountPercent ? Number(fields.discountPercent) : undefined,
@@ -166,7 +154,6 @@ export class WorkshopController {
     reply: FastifyReply
   ) {
     const user = request.user;
-    const projectId = request.project?.id as string;
 
     const isAuthorized = await this.workshopService.isOwnerOrAdmin(
       request.params.id,
@@ -231,10 +218,8 @@ export class WorkshopController {
         updateData.discountExpiresAt = new Date(updateData.discountExpiresAt);
       }
     }
-
     const result = await this.workshopService.update(
       request.params.id,
-      projectId,
       updateData
     );
 
@@ -250,10 +235,8 @@ export class WorkshopController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const projectId = request.project?.id as string;
     const result = await this.workshopService.remove(
       request.params.id,
-      projectId
     );
 
     if (!result.success) {
@@ -305,11 +288,8 @@ export class WorkshopController {
     reply: FastifyReply
   ) {
     const user = request.user;
-    const projectId = request.project?.id as string;
-
     const result = await this.workshopService.myEnrollments(
       user.id,
-      projectId
     );
 
     return reply.send(result);

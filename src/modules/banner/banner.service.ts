@@ -14,12 +14,11 @@ export interface CreateBannerData {
     isActive?: boolean;
     startsAt?: string | null;
     expiresAt?: string | null;
-    projectId: string;
 }
 
 export class BannerService {
 
-    async list(projectId: string, filters?: {
+    async list(filters?: {
         type?: string;
         position?: string;
         isActive?: boolean;
@@ -30,7 +29,7 @@ export class BannerService {
         const limit = filters?.limit || 10;
         const offset = (page - 1) * limit;
 
-        const conditions: SQL[] = [eq(banners.projectId, projectId)];
+        const conditions: SQL[] = [];
 
         if (filters?.type) conditions.push(eq(banners.type, filters.type as any));
         if (filters?.position) conditions.push(eq(banners.position, filters.position as any));
@@ -60,9 +59,9 @@ export class BannerService {
         };
     }
 
-    async getActiveBanners(projectId: string, position?: string, limit?: number) {
+    async getActiveBanners(position?: string, limit?: number) {
         const conditions: SQL[] = [
-            eq(banners.projectId, projectId),
+
             eq(banners.isActive, true),
         ];
 
@@ -101,11 +100,11 @@ export class BannerService {
         return { success: true, data };
     }
 
-    async getById(id: string, projectId: string) {
+    async getById(id: string) {
         const [banner] = await db
             .select()
             .from(banners)
-            .where(and(eq(banners.id, id), eq(banners.projectId, projectId)))
+            .where(eq(banners.id, id))
             .limit(1);
 
         if (!banner) return { success: false, error: 'Banner not found' };
@@ -127,18 +126,17 @@ export class BannerService {
                 isActive: data.isActive !== undefined ? data.isActive : true,
                 startsAt: data.startsAt ? new Date(data.startsAt) : null,
                 expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
-                projectId: data.projectId,
             })
             .returning();
 
         return { success: true, data: created };
     }
 
-    async update(id: string, projectId: string, data: Partial<CreateBannerData>) {
+    async update(id: string, data: Partial<CreateBannerData>) {
         const [existing] = await db
             .select()
             .from(banners)
-            .where(and(eq(banners.id, id), eq(banners.projectId, projectId)))
+            .where(eq(banners.id, id))
             .limit(1);
 
         if (!existing) return { success: false, error: 'Banner not found' };
@@ -165,10 +163,10 @@ export class BannerService {
         return { success: true, data: updated };
     }
 
-    async remove(id: string, projectId: string) {
+    async remove(id: string) {
         const [deleted] = await db
             .delete(banners)
-            .where(and(eq(banners.id, id), eq(banners.projectId, projectId)))
+            .where(eq(banners.id, id))
             .returning();
 
         if (!deleted) return { success: false, error: 'Banner not found' };

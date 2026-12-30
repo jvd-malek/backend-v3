@@ -10,7 +10,6 @@ export interface ArticleQuery {
     limit: number;
     sort?: string;
     category?: string;
-    projectId: string;
     search?: string;
     minReadTime?: number;
     maxReadTime?: number;
@@ -23,9 +22,8 @@ export interface ArticleQuery {
 export class ArticleService {
 
     // ── Helpers for notifications ──
-    private async notifyArticlePublished(article: any, projectId: string) {
+    private async notifyArticlePublished(article: any) {
         await broadcastNotification({
-            projectId,
             ...NotificationTemplates.articlePublished(article.title),
             targetType: 'article',
             targetId: article.id,
@@ -58,7 +56,6 @@ export class ArticleService {
 
         const conditions: SQL[] = [
             eq(articles.isPublished, true),
-            eq(articles.projectId, query.projectId)
         ];
 
         if (query.category) {
@@ -161,11 +158,11 @@ export class ArticleService {
         };
     }
 
-    async getBySlug(slug: string, projectId: string) {
+    async getBySlug(slug: string) {
         const [article] = await db
             .select()
             .from(articles)
-            .where(and(eq(articles.slug, slug), eq(articles.projectId, projectId)))
+            .where(eq(articles.slug, slug))
             .limit(1);
 
         if (!article) return { success: false, error: 'Article not found' };
@@ -198,11 +195,11 @@ export class ArticleService {
         return { success: true, data: { ...article, author: author[0], category: category[0], sections } };
     }
 
-    async getById(id: string, projectId: string) {
+    async getById(id: string) {
         const [article] = await db
             .select()
             .from(articles)
-            .where(and(eq(articles.id, id), eq(articles.projectId, projectId)))
+            .where(eq(articles.id, id))
             .limit(1);
 
         if (!article) return { success: false, error: 'Article not found' };
@@ -217,7 +214,6 @@ export class ArticleService {
     }
 
     async create(
-        projectId: string,
         body: {
             title: string;
             slug: string;
@@ -242,13 +238,12 @@ export class ArticleService {
                 authorId: body.authorId!,
                 isPublished: body.isPublished || false,
                 styleId: body.styleId || null,
-                projectId,
             })
             .returning();
 
         // ── اگه منتشر شده، نوتیف ──
         if (article.isPublished) {
-            await this.notifyArticlePublished(article, projectId);
+            await this.notifyArticlePublished(article);
         }
 
         return { success: true, data: article };
@@ -256,7 +251,6 @@ export class ArticleService {
 
     async update(
         id: string,
-        projectId: string,
         user: FastifyJWT['user'],
         body: Partial<{
             title: string;
@@ -273,7 +267,7 @@ export class ArticleService {
         const [article] = await db
             .select()
             .from(articles)
-            .where(and(eq(articles.id, id), eq(articles.projectId, projectId)))
+            .where(eq(articles.id, id))
             .limit(1);
 
         if (!article) {
@@ -292,21 +286,21 @@ export class ArticleService {
 
         // ── اگه مقاله تازه منتشر شده ──
         if (body.isPublished && !article.isPublished) {
-            await this.notifyArticlePublished(updated, projectId);
+            await this.notifyArticlePublished(updated);
         }
 
         return { success: true, data: updated };
     }
 
-    async remove(id: string, projectId: string) {
-        const [article] = await db.select().from(articles).where(and(eq(articles.id, id), eq(articles.projectId, projectId))).limit(1);
+    async remove(id: string) {
+        const [article] = await db.select().from(articles).where(eq(articles.id, id)).limit(1);
         if (!article) return { success: false, error: 'Article not found' };
         await db.delete(articles).where(eq(articles.id, id));
         return { success: true, message: 'Article deleted' };
     }
 
-    async addSection(articleId: string, projectId: string, user: FastifyJWT['user'], body: { title: string; content: string; imageUrl?: string; order: number }) {
-        const [article] = await db.select().from(articles).where(and(eq(articles.id, articleId), eq(articles.projectId, projectId))).limit(1);
+    async addSection(articleId: string, user: FastifyJWT['user'], body: { title: string; content: string; imageUrl?: string; order: number }) {
+        const [article] = await db.select().from(articles).where(eq(articles.id, articleId)).limit(1);
         if (!article) return { success: false, error: 'Article not found', status: 404 };
         if (article.authorId !== user.id && user.role !== 'admin') return { success: false, error: 'Forbidden', status: 403 };
 
@@ -314,11 +308,11 @@ export class ArticleService {
         return { success: true, data: section };
     }
 
-    async updateSection(sectionId: string, projectId: string, user: FastifyJWT['user'], body: Partial<{ title: string; content: string; imageUrl: string; order: number }>) {
+    async updateSection(sectionId: string, user: FastifyJWT['user'], body: Partial<{ title: string; content: string; imageUrl: string; order: number }>) {
         const [section] = await db.select().from(articleSections).where(eq(articleSections.id, sectionId)).limit(1);
         if (!section) return { success: false, error: 'Section not found', status: 404 };
 
-        const [article] = await db.select().from(articles).where(and(eq(articles.id, section.articleId), eq(articles.projectId, projectId))).limit(1);
+        const [article] = await db.select().from(articles).where(eq(articles.id, section.articleId)).limit(1);
         if (article.authorId !== user.id && user.role !== 'admin') return { success: false, error: 'Forbidden', status: 403 };
 
         const [updated] = await db.update(articleSections).set({ ...body, updatedAt: new Date() }).where(eq(articleSections.id, sectionId)).returning();
