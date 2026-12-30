@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { CouponService } from './coupon.service';
+import { CouponService } from './coupon.service.js';
 
 export class CouponController {
     constructor(private couponService: CouponService) { }

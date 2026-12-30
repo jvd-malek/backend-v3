@@ -1,7 +1,7 @@
-import { db } from '../../db/index';
-import { coupons, couponUsages, users, orders } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { coupons, couponUsages, users, orders } from '../../db/schema/index.js';
 import { eq, and, sql, desc } from 'drizzle-orm';
-import { sendNotification, broadcastNotification, NotificationTemplates } from '../../utils/notification';
+import { sendNotification, broadcastNotification, NotificationTemplates } from '../../utils/notification.js';
 
 export class CouponService {
 

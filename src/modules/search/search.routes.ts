@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
-import { SearchController } from './search.controller';
-import { SearchService } from './search.service';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { SearchController } from './search.controller.js';
+import { SearchService } from './search.service.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function searchRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { AuthService } from './auth.service';
+import { AuthService } from './auth.service.js';
 
 export class AuthController {
   constructor(private authService: AuthService) { }

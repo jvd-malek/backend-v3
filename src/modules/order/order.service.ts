@@ -1,4 +1,4 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
   orders,
   orderItems,
@@ -17,12 +17,12 @@ import {
   users,
   carts,
   cartItems,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, desc, sql, inArray } from 'drizzle-orm';
 import type { FastifyJWT } from '@fastify/jwt';
-import { sendNotification, NotificationTemplates } from '../../utils/notification';
-import { CouponService } from '../coupon/coupon.service';
-import { PaymentService } from '../payment/payment.service';
+import { sendNotification, NotificationTemplates } from '../../utils/notification.js';
+import { CouponService } from '../coupon/coupon.service.js';
+import { PaymentService } from '../payment/payment.service.js';
 
 // ──────────────────────────────────────────────
 // Types

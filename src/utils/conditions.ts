@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { products, courses, workshops } from "../db/schema";
+import { products, courses, workshops } from "../db/schema/index.js";
 
 // ──────────────────────────────────────────────
 // تخفیف‌دار

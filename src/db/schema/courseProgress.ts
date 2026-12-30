@@ -5,8 +5,8 @@ import {
   timestamp,
   unique
 } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { sessions } from './session';
+import { users } from './user.js';
+import { sessions } from './session.js';
 
 export const courseProgress = pgTable('course_progress', {
     id: uuid('id').defaultRandom().primaryKey(),

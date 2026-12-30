@@ -1,9 +1,9 @@
-import { db } from '../../db/index';
-import { workshops, workshopEnrollments, users, categories, instructorProfiles } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { workshops, workshopEnrollments, users, categories, instructorProfiles } from '../../db/schema/index.js';
 import { eq, and, desc, gte, lte, sql, asc, type SQL, inArray } from 'drizzle-orm';
-import { buildSearchWithRank } from '../../utils/search';
-import { buildDiscountCondition, buildPriceRangeCondition } from '../../utils/conditions';
-import { sendNotification, NotificationTemplates } from '../../utils/notification';
+import { buildSearchWithRank } from '../../utils/search.js';
+import { buildDiscountCondition, buildPriceRangeCondition } from '../../utils/conditions.js';
+import { sendNotification, NotificationTemplates } from '../../utils/notification.js';
 
 // ── Query Interface ──
 export interface WorkshopQuery {

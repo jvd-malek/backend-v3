@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { db } from '../db';
-import { projects } from '../db/schema/project';
+import { db } from '../db/index.js';
+import { projects } from '../db/schema/project.js';
 import { eq } from 'drizzle-orm';
 
 // ── تعریف تایپ برای request.project ──

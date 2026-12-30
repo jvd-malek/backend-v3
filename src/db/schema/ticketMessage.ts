@@ -5,8 +5,8 @@ import {
   varchar,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { tickets } from './ticket';
-import { users } from './user';
+import { tickets } from './ticket.js';
+import { users } from './user.js';
 
 export const ticketMessages = pgTable('ticket_messages', {
   id: uuid('id').defaultRandom().primaryKey(),

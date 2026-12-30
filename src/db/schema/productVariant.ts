@@ -6,7 +6,7 @@ import {
   timestamp,
   index,
 } from 'drizzle-orm/pg-core';
-import { products } from './product';
+import { products } from './product.js';
 
 export const productVariants = pgTable('product_variants', {
   id: uuid('id').defaultRandom().primaryKey(),

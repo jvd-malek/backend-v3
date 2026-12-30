@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { SubscriptionController } from './subscription.controller';
-import { SubscriptionService } from './subscription.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { SubscriptionController } from './subscription.controller.js';
+import { SubscriptionService } from './subscription.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function subscriptionRoutes(fastify: FastifyInstance) {
     fastify.addHook('preHandler', resolveProject);

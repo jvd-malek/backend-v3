@@ -1,6 +1,6 @@
 import cron from 'node-cron';
-import { db } from '../db/index';
-import { notifications, notificationReads } from '../db/schema/index';
+import { db } from '../db/index.js';
+import { notifications, notificationReads } from '../db/schema/index.js';
 import { lt, and, sql } from 'drizzle-orm';
 
 /**

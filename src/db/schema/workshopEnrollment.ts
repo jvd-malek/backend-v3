@@ -5,9 +5,9 @@ import {
   timestamp,
   unique
 } from 'drizzle-orm/pg-core';
-import { workshops, workshopEnrollmentStatusEnum } from './workshop';
-import { users } from './user';
-import { orders } from './order';
+import { workshops, workshopEnrollmentStatusEnum } from './workshop.js';
+import { users } from './user.js';
+import { orders } from './order.js';
 
 export const workshopEnrollments = pgTable('workshop_enrollments', {
   id: uuid('id').defaultRandom().primaryKey(),

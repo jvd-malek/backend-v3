@@ -1,8 +1,8 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { PaymentService } from './payment.service';
-import { OrderService } from '../order/order.service';
-import { db } from '../../db/index';
-import { orders } from '../../db/schema/index';
+import { PaymentService } from './payment.service.js';
+import { OrderService } from '../order/order.service.js';
+import { db } from '../../db/index.js';
+import { orders } from '../../db/schema/index.js';
 import { and, eq } from 'drizzle-orm';
 
 export class PaymentController {

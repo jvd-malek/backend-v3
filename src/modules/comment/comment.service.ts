@@ -1,8 +1,8 @@
-import { db } from '../../db/index';
-import { comments, users } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { comments, users } from '../../db/schema/index.js';
 import { eq, and, desc, isNull, inArray, sql, type SQL } from 'drizzle-orm';
 import type { FastifyJWT } from '@fastify/jwt';
-import { sendNotification, NotificationTemplates } from '../../utils/notification';
+import { sendNotification, NotificationTemplates } from '../../utils/notification.js';
 
 export class CommentService {
 

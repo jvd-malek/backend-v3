@@ -1,5 +1,5 @@
-import { db } from './index';
-import { projects } from './schema/project';
+import { db } from './index.js';
+import { projects } from './schema/project.js';
 import { eq } from 'drizzle-orm';
 
 const projectsData = [

@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { AdminController } from './admin.controller';
-import { AdminService } from './admin.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { AdminController } from './admin.controller.js';
+import { AdminService } from './admin.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function adminRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

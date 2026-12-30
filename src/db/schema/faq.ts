@@ -8,7 +8,7 @@ import {
   pgEnum,
   unique
 } from 'drizzle-orm/pg-core';
-import { projects } from './project';
+import { projects } from './project.js';
 
 export const faqTargetTypeEnum = pgEnum('faq_target_type', [
   'course',

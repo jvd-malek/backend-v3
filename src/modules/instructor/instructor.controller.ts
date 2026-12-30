@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { InstructorService } from './instructor.service';
+import { InstructorService } from './instructor.service.js';
 
 export class InstructorController {
   constructor(private instructorService: InstructorService) {}

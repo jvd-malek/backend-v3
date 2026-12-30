@@ -8,7 +8,7 @@ import {
   timestamp,
   unique,
 } from 'drizzle-orm/pg-core';
-import { projects } from './project';
+import { projects } from './project.js';
 
 export const styles = pgTable('styles', {
   id: uuid('id').defaultRandom().primaryKey(),

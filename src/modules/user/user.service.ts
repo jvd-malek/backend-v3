@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { users, instructorProfiles } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { users, instructorProfiles } from '../../db/schema/index.js';
 import { eq, and, sql, or, ilike } from 'drizzle-orm';
 
 export class UserService {

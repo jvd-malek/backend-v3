@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { CourseController } from './course.controller';
-import { CourseService } from './course.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { CourseController } from './course.controller.js';
+import { CourseService } from './course.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function courseRoutes(fastify: FastifyInstance) {
     fastify.addHook('preHandler', resolveProject);

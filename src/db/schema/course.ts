@@ -10,10 +10,10 @@ import {
   pgEnum,
   unique
 } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { categories } from './category';
-import { projects } from './project';
-import { styles } from './style';
+import { users } from './user.js';
+import { categories } from './category.js';
+import { projects } from './project.js';
+import { styles } from './style.js';
 
 export const courseLevelEnum = pgEnum('course_level', [
   'beginner',

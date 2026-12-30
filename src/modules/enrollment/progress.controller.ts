@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { ProgressService } from './progress.service';
+import { ProgressService } from './progress.service.js';
 
 export class ProgressController {
   constructor(private progressService: ProgressService) {}

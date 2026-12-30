@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { OrderService } from './order.service';
+import { OrderService } from './order.service.js';
 
 export class OrderController {
   constructor(private orderService: OrderService) {}

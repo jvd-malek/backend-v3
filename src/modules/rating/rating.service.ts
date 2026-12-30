@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { ratings, courses, products, articles, workshops } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { ratings, courses, products, articles, workshops } from '../../db/schema/index.js';
 import { eq, and, sql } from 'drizzle-orm';
 
 export class RatingService {

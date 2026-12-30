@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
-import { RatingController } from './rating.controller';
-import { RatingService } from './rating.service';
-import { verifyJWT } from '../../middlewares/auth';
+import { RatingController } from './rating.controller.js';
+import { RatingService } from './rating.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
 
 export async function ratingRoutes(fastify: FastifyInstance) {
     const service = new RatingService();

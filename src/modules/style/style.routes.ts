@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { StyleController } from './style.controller';
-import { StyleService } from './style.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { StyleController } from './style.controller.js';
+import { StyleService } from './style.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function styleRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

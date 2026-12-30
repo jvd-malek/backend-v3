@@ -1,9 +1,9 @@
-import { db } from '../../db/index';
-import { articles, articleSections, users, categories, instructorProfiles } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { articles, articleSections, users, categories, instructorProfiles } from '../../db/schema/index.js';
 import { eq, and, sql, desc, asc, type SQL, gte, lte, inArray } from 'drizzle-orm';
 import type { FastifyJWT } from '@fastify/jwt';
-import { buildSearchWithRank } from '../../utils/search';
-import { broadcastNotification, sendNotification, NotificationTemplates } from '../../utils/notification';
+import { buildSearchWithRank } from '../../utils/search.js';
+import { broadcastNotification, sendNotification, NotificationTemplates } from '../../utils/notification.js';
 
 export interface ArticleQuery {
     page: number;

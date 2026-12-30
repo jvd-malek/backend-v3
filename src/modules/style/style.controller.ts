@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { CreateStyleData, StyleService } from './style.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { CreateStyleData, StyleService } from './style.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class StyleController {
     constructor(private styleService: StyleService) { }

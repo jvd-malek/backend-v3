@@ -5,8 +5,8 @@ import {
   timestamp,
   pgEnum,
 } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { projects } from './project';
+import { users } from './user.js';
+import { projects } from './project.js';
 
 export const ticketStatusEnum = pgEnum('ticket_status', [
   'open',

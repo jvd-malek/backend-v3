@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { AssessmentController } from './assessment.controller';
-import { AssessmentService } from './assessment.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { AssessmentController } from './assessment.controller.js';
+import { AssessmentService } from './assessment.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function assessmentRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { FaqService } from './faq.service';
+import { FaqService } from './faq.service.js';
 
 export class FaqController {
     constructor(private faqService: FaqService) {}

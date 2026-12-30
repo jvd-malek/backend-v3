@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { CategoryService } from './category.service';
+import { CategoryService } from './category.service.js';
 
 export class CategoryController {
   constructor(private categoryService: CategoryService) {}

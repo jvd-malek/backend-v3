@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { CartService } from './cart.service';
+import { CartService } from './cart.service.js';
 
 export class CartController {
   constructor(private cartService: CartService) { }

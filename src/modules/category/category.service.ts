@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { categories, courses, articles, products } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { categories, courses, articles, products } from '../../db/schema/index.js';
 import { eq, and } from 'drizzle-orm';
 
 interface CategoryTree extends Record<string, any> {

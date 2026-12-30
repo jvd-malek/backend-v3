@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { CategoryController } from './category.controller';
-import { CategoryService } from './category.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { CategoryController } from './category.controller.js';
+import { CategoryService } from './category.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function categoryRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

@@ -1,4 +1,4 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
     products,
     productImages,
@@ -6,17 +6,17 @@ import {
     categories,
     productVariants,
     productVariantOptions,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import {
     eq, and, sql, desc, asc, type SQL,
     gte, inArray
 } from 'drizzle-orm';
-import { buildSearchWithRank } from '../../utils/search';
+import { buildSearchWithRank } from '../../utils/search.js';
 import {
     buildDiscountCondition,
     buildInStockCondition,
     buildPriceRangeCondition,
-} from '../../utils/conditions';
+} from '../../utils/conditions.js';
 
 // ──────────────────────────────────────────────
 // Types

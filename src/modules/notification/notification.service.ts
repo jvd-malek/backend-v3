@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { notifications, notificationReads } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { notifications, notificationReads } from '../../db/schema/index.js';
 import { eq, and, or, sql, isNull } from 'drizzle-orm';
 
 export class NotificationService {

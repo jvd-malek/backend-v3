@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { ProductService, VariantInput, VariantOptionInput } from './product.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { ProductService, VariantInput, VariantOptionInput } from './product.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class ProductController {
   constructor(private productService: ProductService) { }

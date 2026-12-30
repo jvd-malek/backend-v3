@@ -1,8 +1,8 @@
 import { FastifyInstance } from 'fastify';
-import { UserController } from './user.controller';
-import { UserService } from './user.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
+import { UserController } from './user.controller.js';
+import { UserService } from './user.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
 
 export async function userRoutes(fastify: FastifyInstance) {
   const userService = new UserService();

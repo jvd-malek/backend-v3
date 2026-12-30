@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { WorkshopService } from './workshop.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { WorkshopService } from './workshop.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class WorkshopController {
   constructor(private workshopService: WorkshopService) { }

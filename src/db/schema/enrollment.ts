@@ -1,7 +1,7 @@
 import { pgTable, uuid, integer, timestamp, pgEnum , unique} from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { courses } from './course';
-import { orders } from './order';
+import { users } from './user.js';
+import { courses } from './course.js';
+import { orders } from './order.js';
 
 export const enrollmentSourceEnum = pgEnum('enrollment_source', [
   'purchase',

@@ -10,10 +10,10 @@ import {
   unique,
   doublePrecision
 } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { projects } from './project';
-import { categories } from './category';
-import { styles } from './style';
+import { users } from './user.js';
+import { projects } from './project.js';
+import { categories } from './category.js';
+import { styles } from './style.js';
 export const workshopStatusEnum = pgEnum('workshop_status', [
   'draft',
   'published',

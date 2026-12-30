@@ -1,8 +1,8 @@
 import { FastifyInstance } from 'fastify';
-import { CartController } from './cart.controller';
-import { CartService } from './cart.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { CartController } from './cart.controller.js';
+import { CartService } from './cart.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function cartRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

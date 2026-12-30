@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { AdminService } from './admin.service';
+import { AdminService } from './admin.service.js';
 
 export class AdminController {
   constructor(private adminService: AdminService) { }

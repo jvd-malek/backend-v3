@@ -5,7 +5,7 @@ import {
   timestamp,
   pgEnum,
 } from 'drizzle-orm/pg-core';
-import { carts } from './cart';
+import { carts } from './cart.js';
 
 export const cartItemTargetTypeEnum = pgEnum('cart_item_target_type', [
   'course',

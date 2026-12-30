@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { WorkshopController } from './workshop.controller';
-import { WorkshopService } from './workshop.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { WorkshopController } from './workshop.controller.js';
+import { WorkshopService } from './workshop.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function workshopRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

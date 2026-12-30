@@ -1,6 +1,6 @@
 import { pgTable, uuid, timestamp } from 'drizzle-orm/pg-core';
-import { notifications } from './notification';
-import { users } from './user';
+import { notifications } from './notification.js';
+import { users } from './user.js';
 
 export const notificationReads = pgTable('notification_reads', {
   id: uuid('id').defaultRandom().primaryKey(),

@@ -1,7 +1,7 @@
-import { db } from '../../db/index';
-import { subscriptions, userSubscriptions, users } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { subscriptions, userSubscriptions, users } from '../../db/schema/index.js';
 import { eq, and, gte, lte, sql, desc } from 'drizzle-orm';
-import { sendNotification, NotificationTemplates } from '../../utils/notification';
+import { sendNotification, NotificationTemplates } from '../../utils/notification.js';
 
 interface CreateSubscriptionData {
     name: string;

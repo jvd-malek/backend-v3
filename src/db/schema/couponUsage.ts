@@ -1,7 +1,7 @@
 import { pgTable, uuid, timestamp } from 'drizzle-orm/pg-core';
-import { coupons } from './coupon';
-import { users } from './user';
-import { orders } from './order';
+import { coupons } from './coupon.js';
+import { users } from './user.js';
+import { orders } from './order.js';
 
 export const couponUsages = pgTable('coupon_usages', {
   id: uuid('id').defaultRandom().primaryKey(),

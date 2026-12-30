@@ -5,8 +5,8 @@ import {
   boolean,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { subscriptions } from './subscription';
+import { users } from './user.js';
+import { subscriptions } from './subscription.js';
 
 export const userSubscriptions = pgTable('user_subscriptions', {
   id: uuid('id').defaultRandom().primaryKey(),

@@ -14,36 +14,36 @@ import { fileURLToPath } from 'node:url';
 import formbody from '@fastify/formbody';
 
 // Routes
-import { authRoutes } from './modules/auth/auth.routes';
-import { userRoutes } from './modules/user/user.routes';
-import { categoryRoutes } from './modules/category/category.routes';
-import { courseRoutes } from './modules/course/course.routes';
-import { sessionRoutes } from './modules/session/session.routes';
-import { enrollmentRoutes } from './modules/enrollment/enrollment.routes';
-import { searchRoutes } from './modules/search/search.routes';
-import { articleRoutes } from './modules/article/article.routes';
-import { productRoutes } from './modules/product/product.routes';
-import { cartRoutes } from './modules/cart/cart.routes';
-import { adminRoutes } from './modules/admin/admin.routes';
-import { notificationRoutes } from './modules/notification/notification.routes';
-import { commentRoutes } from './modules/comment/comment.routes';
-import { couponRoutes } from './modules/coupon/coupon.routes';
-import { faqRoutes } from './modules/faq/faq.routes';
-import { ratingRoutes } from './modules/rating/rating.routes';
-import { subscriptionRoutes } from './modules/subscription/subscription.routes';
-import { ticketRoutes } from './modules/ticket/ticket.routes';
-import { wishlistRoutes } from './modules/wishlist/wishlist.routes';
-import { workshopRoutes } from './modules/workshop/workshop.routes';
-import { bannerRoutes } from './modules/banner/banner.routes';
-import { styleRoutes } from './modules/style/style.routes';
-import { instructorRoutes } from './modules/instructor/instructor.routes';
-import { assessmentRoutes } from './modules/assessment/assessment.routes';
-import { paymentRoutes } from './modules/payment/payment.routes';
-import { orderRoutes } from './modules/order/order.routes';
+import { authRoutes } from './modules/auth/auth.routes.js';
+import { userRoutes } from './modules/user/user.routes.js';
+import { categoryRoutes } from './modules/category/category.routes.js';
+import { courseRoutes } from './modules/course/course.routes.js';
+import { sessionRoutes } from './modules/session/session.routes.js';
+import { enrollmentRoutes } from './modules/enrollment/enrollment.routes.js';
+import { searchRoutes } from './modules/search/search.routes.js';
+import { articleRoutes } from './modules/article/article.routes.js';
+import { productRoutes } from './modules/product/product.routes.js';
+import { cartRoutes } from './modules/cart/cart.routes.js';
+import { adminRoutes } from './modules/admin/admin.routes.js';
+import { notificationRoutes } from './modules/notification/notification.routes.js';
+import { commentRoutes } from './modules/comment/comment.routes.js';
+import { couponRoutes } from './modules/coupon/coupon.routes.js';
+import { faqRoutes } from './modules/faq/faq.routes.js';
+import { ratingRoutes } from './modules/rating/rating.routes.js';
+import { subscriptionRoutes } from './modules/subscription/subscription.routes.js';
+import { ticketRoutes } from './modules/ticket/ticket.routes.js';
+import { wishlistRoutes } from './modules/wishlist/wishlist.routes.js';
+import { workshopRoutes } from './modules/workshop/workshop.routes.js';
+import { bannerRoutes } from './modules/banner/banner.routes.js';
+import { styleRoutes } from './modules/style/style.routes.js';
+import { instructorRoutes } from './modules/instructor/instructor.routes.js';
+import { assessmentRoutes } from './modules/assessment/assessment.routes.js';
+import { paymentRoutes } from './modules/payment/payment.routes.js';
+import { orderRoutes } from './modules/order/order.routes.js';
 
 // ── Cron Jobs ──
-import './cron/subscription.cron';
-import './cron/notification.cron';
+import './cron/subscription.cron.js';
+import './cron/notification.cron.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -194,9 +194,9 @@ const start = async () => {
     const app = await buildApp();
     const port = parseInt(process.env.PORT || '3010', 10);
 
-    await app.listen({ port, host: '0.0.0.0' });
-    console.log(`🚀 Server running on http://localhost:${port}`);
-    console.log(`📚 API docs at http://localhost:${port}/docs`);
+    const host = process.env.HOST || '0.0.0.0';
+    const address = await app.listen({ port, host });
+    app.log.info({ docs: `${address}/docs` }, 'API documentation');
   } catch (err) {
     console.error('Failed to start server:', err);
     process.exit(1);

@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { SearchQuery, SearchService } from './search.service';
+import { SearchQuery, SearchService } from './search.service.js';
 
 export class SearchController {
   constructor(private searchService: SearchService) {}

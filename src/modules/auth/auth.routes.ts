@@ -1,8 +1,8 @@
 import { FastifyInstance } from 'fastify';
-import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
-import { SendOtpBody, VerifyOtpBody, LoginBody, AuthResponse, MeResponse } from './auth.schema';
-import { verifyJWT } from '../../middlewares/auth';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { SendOtpBody, VerifyOtpBody, LoginBody, AuthResponse, MeResponse } from './auth.schema.js';
+import { verifyJWT } from '../../middlewares/auth.js';
 
 export async function authRoutes(fastify: FastifyInstance) {
   const authService = new AuthService(fastify);

@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { EnrollmentService } from './enrollment.service';
+import { EnrollmentService } from './enrollment.service.js';
 
 export class EnrollmentController {
   constructor(private enrollmentService: EnrollmentService) {}

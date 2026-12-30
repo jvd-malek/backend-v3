@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { banners } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { banners } from '../../db/schema/index.js';
 import { eq, and, desc, asc, sql, type SQL } from 'drizzle-orm';
 
 export interface CreateBannerData {

@@ -8,8 +8,8 @@ import {
   timestamp,
   pgEnum,
 } from 'drizzle-orm/pg-core';
-import { courses } from './course';
-import { chapters } from './chapter';
+import { courses } from './course.js';
+import { chapters } from './chapter.js';
 
 export const contentTypeEnum = pgEnum('content_type', ['video', 'text']);
 

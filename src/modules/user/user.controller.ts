@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { UserService } from './user.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { UserService } from './user.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class UserController {
     constructor(private userService: UserService) { }

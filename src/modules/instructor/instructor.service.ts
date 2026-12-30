@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { users, instructorProfiles, courses, workshops, articles } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { users, instructorProfiles, courses, workshops, articles } from '../../db/schema/index.js';
 import { eq, and, desc, sql, type SQL } from 'drizzle-orm';
 
 export interface InstructorQuery {

@@ -1,8 +1,8 @@
 import { FastifyInstance } from 'fastify';
-import { CommentController } from './comment.controller';
-import { CommentService } from './comment.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
+import { CommentController } from './comment.controller.js';
+import { CommentService } from './comment.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
 
 export async function commentRoutes(fastify: FastifyInstance) {
     const service = new CommentService();

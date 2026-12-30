@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { CourseService } from './course.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { CourseService } from './course.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class CourseController {
     constructor(private courseService: CourseService) { }

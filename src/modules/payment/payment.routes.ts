@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
-import { PaymentController } from './payment.controller';
-import { PaymentService } from './payment.service';
+import { PaymentController } from './payment.controller.js';
+import { PaymentService } from './payment.service.js';
 
 export async function paymentRoutes(fastify: FastifyInstance) {
   const paymentService = new PaymentService();

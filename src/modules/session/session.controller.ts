@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { SessionService } from './session.service';
+import { SessionService } from './session.service.js';
 
 export class SessionController {
     constructor(private sessionService: SessionService) { }

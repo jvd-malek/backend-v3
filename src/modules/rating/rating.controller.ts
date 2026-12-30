@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { RatingService } from './rating.service';
+import { RatingService } from './rating.service.js';
 
 export class RatingController {
     constructor(private ratingService: RatingService) {}

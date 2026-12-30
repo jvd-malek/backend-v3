@@ -1,4 +1,4 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
   orders, orderItems,
   enrollments,
@@ -7,10 +7,10 @@ import {
   coupons, couponUsages,
   userSubscriptions,
   categories,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, sql, desc, gte, lte, lt, inArray, or, ilike } from 'drizzle-orm';
-import { BannerService } from '../banner/banner.service';
-import { OrderService } from '../order/order.service';
+import { BannerService } from '../banner/banner.service.js';
+import { OrderService } from '../order/order.service.js';
 
 export class AdminService {
   private bannerService = new BannerService();

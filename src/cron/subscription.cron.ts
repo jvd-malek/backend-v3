@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import { SubscriptionService } from '../modules/subscription/subscription.service';
+import { SubscriptionService } from '../modules/subscription/subscription.service.js';
 
 const subscriptionService = new SubscriptionService();
 

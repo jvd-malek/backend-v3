@@ -1,7 +1,7 @@
-import { db } from '../../db/index';
-import { assessments, users } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { assessments, users } from '../../db/schema/index.js';
 import { eq, and, desc, sql } from 'drizzle-orm';
-import { sendNotification } from '../../utils/notification';
+import { sendNotification } from '../../utils/notification.js';
 
 export interface CreateAssessmentData {
     userId: string;

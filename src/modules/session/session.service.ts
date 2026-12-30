@@ -1,13 +1,13 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
     sessions,
     courses,
     sessionSections,
     courseProgress,
     dailyFreeViews
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, sql, gte } from 'drizzle-orm';
-import { CourseService } from '../course/course.service';
+import { CourseService } from '../course/course.service.js';
 
 export class SessionService {
 

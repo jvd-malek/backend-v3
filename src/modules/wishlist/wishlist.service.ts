@@ -1,11 +1,11 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
   wishlists,
   courses,
   articles,
   products,
   workshops,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, inArray } from 'drizzle-orm';
 
 export class WishlistService {

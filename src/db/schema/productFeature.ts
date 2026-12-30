@@ -1,5 +1,5 @@
 import { pgTable, uuid, varchar, integer } from 'drizzle-orm/pg-core';
-import { products } from './product';
+import { products } from './product.js';
 
 export const productFeatures = pgTable('product_features', {
   id: uuid('id').defaultRandom().primaryKey(),

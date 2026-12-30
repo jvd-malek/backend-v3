@@ -8,7 +8,7 @@ import {
   timestamp,
   pgEnum,
 } from 'drizzle-orm/pg-core';
-import { projects } from './project';
+import { projects } from './project.js';
 
 export const bannerTypeEnum = pgEnum('banner_type', [
   'category_discount',

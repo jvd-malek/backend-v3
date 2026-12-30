@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { CommentService } from './comment.service';
+import { CommentService } from './comment.service.js';
 
 export class CommentController {
     constructor(private commentService: CommentService) { }

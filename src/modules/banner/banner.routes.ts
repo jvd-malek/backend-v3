@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { BannerController } from './banner.controller';
-import { BannerService } from './banner.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { BannerController } from './banner.controller.js';
+import { BannerService } from './banner.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function bannerRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

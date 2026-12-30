@@ -1,8 +1,8 @@
-import { db } from '../../db/index';
-import { users, otps, instructorProfiles } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { users, otps, instructorProfiles } from '../../db/schema/index.js';
 import { eq, and, gt, gte, sql } from 'drizzle-orm';
-import { generateOTP, getOTPExpiry, sendSMS } from '../../utils/otp';
-import { comparePassword } from '../../utils/hash';
+import { generateOTP, getOTPExpiry, sendSMS } from '../../utils/otp.js';
+import { comparePassword } from '../../utils/hash.js';
 import { FastifyInstance, FastifyReply } from 'fastify';
 
 export class AuthService {

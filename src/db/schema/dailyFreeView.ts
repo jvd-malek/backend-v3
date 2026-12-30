@@ -5,8 +5,8 @@ import {
     timestamp,
     unique,
 } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { courses } from './course';
+import { users } from './user.js';
+import { courses } from './course.js';
 
 export const dailyFreeViews = pgTable('daily_free_views', {
     id: uuid('id').defaultRandom().primaryKey(),

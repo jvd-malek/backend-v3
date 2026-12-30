@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { NotificationService } from './notification.service';
+import { NotificationService } from './notification.service.js';
 
 export class NotificationController {
   constructor(private notificationService: NotificationService) {}

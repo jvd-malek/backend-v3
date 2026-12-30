@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { OrderController } from './order.controller';
-import { OrderService } from './order.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { OrderController } from './order.controller.js';
+import { OrderService } from './order.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function orderRoutes(fastify: FastifyInstance) {
   fastify.addHook('preHandler', resolveProject);

@@ -10,8 +10,8 @@ import {
   doublePrecision,
   index,
 } from 'drizzle-orm/pg-core';
-import { categories } from './category';
-import { projects } from './project';
+import { categories } from './category.js';
+import { projects } from './project.js';
 
 export const productConditionEnum = pgEnum('product_condition', [
   'new',

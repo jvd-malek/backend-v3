@@ -1,11 +1,11 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
   carts,
   cartItems,
   products,
   productVariants,
   productVariantOptions,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, sql, inArray } from 'drizzle-orm';
 
 export class CartService {

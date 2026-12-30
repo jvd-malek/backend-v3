@@ -7,7 +7,7 @@ import {
   boolean,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { courses } from './course';
+import { courses } from './course.js';
 
 export const chapters = pgTable('chapters', {
   id: uuid('id').defaultRandom().primaryKey(),

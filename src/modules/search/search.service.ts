@@ -1,4 +1,4 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
   courses,
   articles,
@@ -6,9 +6,9 @@ import {
   workshops,
   users,
   categories,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { and, eq, sql, desc, type SQL } from 'drizzle-orm';
-import { buildSearchWithRank } from '../../utils/search';
+import { buildSearchWithRank } from '../../utils/search.js';
 
 export type SearchType = 'courses' | 'articles' | 'products' | 'workshops' | 'all';
 

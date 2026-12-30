@@ -1,6 +1,6 @@
 import { pgTable, uuid, unique } from 'drizzle-orm/pg-core';
-import { users } from './user';
-import { projects } from './project';
+import { users } from './user.js';
+import { projects } from './project.js';
 
 export const instructorProjects = pgTable('instructor_projects', {
   id: uuid('id').primaryKey().defaultRandom(),

@@ -7,8 +7,8 @@ import {
   timestamp,
   pgEnum,
 } from 'drizzle-orm/pg-core';
-import { products } from './product';
-import { users } from './user';
+import { products } from './product.js';
+import { users } from './user.js';
 
 export const inventoryLogTypeEnum = pgEnum('inventory_log_type', [
   'purchase',

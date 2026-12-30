@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { AssessmentService } from './assessment.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { AssessmentService } from './assessment.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class AssessmentController {
   constructor(private assessmentService: AssessmentService) { }

@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { BannerService } from './banner.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { BannerService } from './banner.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class BannerController {
   constructor(private bannerService: BannerService) { }

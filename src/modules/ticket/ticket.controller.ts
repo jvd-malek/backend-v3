@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { TicketService } from './ticket.service';
+import { TicketService } from './ticket.service.js';
 
 export class TicketController {
     constructor(private ticketService: TicketService) { }

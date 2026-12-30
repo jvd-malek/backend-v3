@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { SubscriptionService } from './subscription.service';
+import { SubscriptionService } from './subscription.service.js';
 
 export class SubscriptionController {
     constructor(private subscriptionService: SubscriptionService) { }

@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
-import { WishlistController } from './wishlist.controller';
-import { WishlistService } from './wishlist.service';
-import { verifyJWT } from '../../middlewares/auth';
+import { WishlistController } from './wishlist.controller.js';
+import { WishlistService } from './wishlist.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
 
 export async function wishlistRoutes(fastify: FastifyInstance) {
     const service = new WishlistService();

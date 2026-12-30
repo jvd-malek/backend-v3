@@ -6,7 +6,7 @@ import {
   integer,
   timestamp,
 } from 'drizzle-orm/pg-core';
-import { articles } from './article';
+import { articles } from './article.js';
 
 export const articleSections = pgTable('article_sections', {
   id: uuid('id').defaultRandom().primaryKey(),

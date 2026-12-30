@@ -1,4 +1,4 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
     courseProgress,
     sessions,
@@ -7,7 +7,7 @@ import {
     dailyFreeViews,
     enrollments,
     userSubscriptions,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, sql, gte,inArray } from 'drizzle-orm';
 
 export class ProgressService {

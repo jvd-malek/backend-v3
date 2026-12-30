@@ -1,6 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { ArticleService } from './article.service';
-import { parseMultipartForm } from '../../utils/upload';
+import { ArticleService } from './article.service.js';
+import { parseMultipartForm } from '../../utils/upload.js';
 
 export class ArticleController {
     constructor(private articleService: ArticleService) { }

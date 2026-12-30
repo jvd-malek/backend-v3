@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { SessionController } from './session.controller';
-import { SessionService } from './session.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { SessionController } from './session.controller.js';
+import { SessionService } from './session.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function sessionRoutes(fastify: FastifyInstance) {
     fastify.addHook('preHandler', resolveProject);

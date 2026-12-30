@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { TicketController } from './ticket.controller';
-import { TicketService } from './ticket.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { TicketController } from './ticket.controller.js';
+import { TicketService } from './ticket.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function ticketRoutes(fastify: FastifyInstance) {
     fastify.addHook('preHandler', resolveProject);

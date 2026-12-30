@@ -1,4 +1,4 @@
-import { db } from '../../db/index';
+import { db } from '../../db/index.js';
 import {
     courses,
     users,
@@ -10,11 +10,11 @@ import {
     dailyFreeViews,
     userSubscriptions,
     courseProgress,
-} from '../../db/schema/index';
+} from '../../db/schema/index.js';
 import { eq, and, sql, desc, asc, gte, lte, type SQL, inArray } from 'drizzle-orm';
-import { buildSearchWithRank } from '../../utils/search';
-import { buildDiscountCondition, buildPriceRangeCondition } from '../../utils/conditions';
-import { broadcastNotification, NotificationTemplates, sendNotification } from '../../utils/notification';
+import { buildSearchWithRank } from '../../utils/search.js';
+import { buildDiscountCondition, buildPriceRangeCondition } from '../../utils/conditions.js';
+import { broadcastNotification, NotificationTemplates, sendNotification } from '../../utils/notification.js';
 
 export interface CourseQuery {
     category?: string;

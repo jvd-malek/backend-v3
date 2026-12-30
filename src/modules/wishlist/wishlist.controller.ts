@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { WishlistService } from './wishlist.service';
+import { WishlistService } from './wishlist.service.js';
 
 export class WishlistController {
     constructor(private wishlistService: WishlistService) {}

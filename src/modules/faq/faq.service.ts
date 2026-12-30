@@ -1,5 +1,5 @@
-import { db } from '../../db/index';
-import { faqs } from '../../db/schema/index';
+import { db } from '../../db/index.js';
+import { faqs } from '../../db/schema/index.js';
 import { eq, and, isNull, or } from 'drizzle-orm';
 
 export class FaqService {

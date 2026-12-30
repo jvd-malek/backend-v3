@@ -1,6 +1,6 @@
-import { db } from '../db/index';
-import { notifications } from '../db/schema/index';
-import type { notificationTypeEnum } from '../db/schema/notification';
+import { db } from '../db/index.js';
+import { notifications } from '../db/schema/index.js';
+import type { notificationTypeEnum } from '../db/schema/notification.js';
 
 type NotificationType = typeof notificationTypeEnum.enumValues[number];
 

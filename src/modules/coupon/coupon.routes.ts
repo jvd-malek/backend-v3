@@ -1,9 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { CouponController } from './coupon.controller';
-import { CouponService } from './coupon.service';
-import { verifyJWT } from '../../middlewares/auth';
-import { isAdmin } from '../../middlewares/isAdmin';
-import { resolveProject } from '../../middlewares/resolveProject';
+import { CouponController } from './coupon.controller.js';
+import { CouponService } from './coupon.service.js';
+import { verifyJWT } from '../../middlewares/auth.js';
+import { isAdmin } from '../../middlewares/isAdmin.js';
+import { resolveProject } from '../../middlewares/resolveProject.js';
 
 export async function couponRoutes(fastify: FastifyInstance) {
     fastify.addHook('preHandler', resolveProject);

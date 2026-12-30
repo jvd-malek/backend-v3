@@ -1,5 +1,5 @@
-import { ZarinpalProvider } from '../../providers/zarinpal.provider';
-import { TorobPayProvider } from '../../providers/torobpay.provider';
+import { ZarinpalProvider } from '../../providers/zarinpal.provider.js';
+import { TorobPayProvider } from '../../providers/torobpay.provider.js';
 import type {
   PaymentMethod,
   CreatePaymentParams,
@@ -7,9 +7,9 @@ import type {
   VerifyPaymentParams,
   VerifyPaymentResult,
   PaymentProvider
-} from './types';
-import type { ZarinpalCreateParams, ZarinpalVerifyParams } from '../../providers/zarinpal.provider';
-import type { TorobPayCreateParams, TorobPayVerifyParams } from '../../providers/torobpay.provider';
+} from './types.js';
+import type { ZarinpalCreateParams, ZarinpalVerifyParams } from '../../providers/zarinpal.provider.js';
+import type { TorobPayCreateParams, TorobPayVerifyParams } from '../../providers/torobpay.provider.js';
 
 export class PaymentService {
   private providers: Map<PaymentMethod, PaymentProvider> = new Map();
