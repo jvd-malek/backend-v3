@@ -23,6 +23,5 @@ export async function sendSMS(phone: string, code: string, name: string): Promis
         }),
     });
 
-    const body = await response.json();
-    console.log('SMS sent:', body);
+    await response.json();
 }

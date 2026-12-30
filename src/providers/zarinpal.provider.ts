@@ -70,12 +70,6 @@ export class ZarinpalProvider {
         throw new Error('ZARINPAL_CALLBACK_URL is not set');
       }
 
-      console.log('📤 ZarinPal Request:', {
-        merchant_id: this.merchantId,
-        amount: params.amount,
-        description: params.description,
-        callback_url: callbackUrl,
-      });
 
       const response = await axios.post(
         this.apiBaseUrl,
@@ -95,7 +89,6 @@ export class ZarinpalProvider {
         }
       );
 
-      console.log('📥 ZarinPal Response:', response.data);
 
       if (response.data.data?.authority) {
         return {
@@ -116,7 +109,7 @@ export class ZarinpalProvider {
       };
 
     } catch (error: any) {
-      console.error('❌ ZarinPal create payment error:', error.response?.data || error.message);
+      console.error('❌ ZarinPal create payment error:');
 
       return {
         successful: false,
@@ -130,11 +123,6 @@ export class ZarinpalProvider {
 
   async verifyPayment(params: ZarinpalVerifyParams): Promise<ZarinpalVerifyResult> {
     try {
-      console.log('📤 ZarinPal Verify Request:', {
-        merchant_id: this.merchantId,
-        amount: params.amount,
-        authority: params.authority,
-      });
 
       const response = await axios.post(
         this.verifyUrl,
@@ -150,7 +138,6 @@ export class ZarinpalProvider {
         }
       );
 
-      console.log('📥 ZarinPal Verify Response:', response.data);
 
       if (response.data.data?.code === 100 || response.data.data?.code === 101) {
         return {
@@ -174,7 +161,7 @@ export class ZarinpalProvider {
       };
 
     } catch (error: any) {
-      console.error('❌ ZarinPal verify error:', error.response?.data || error.message);
+      console.error('❌ ZarinPal verify error:');
 
       return {
         successful: false,

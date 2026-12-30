@@ -125,7 +125,7 @@ export class TorobPayProvider {
 
       throw new Error('No access token in response');
     } catch (error: any) {
-      console.error('❌ TorobPay auth error:', error.response?.data || error.message);
+      console.error('❌ TorobPay auth error:');
       throw new Error(
         error.response?.data?.error?.message || 'خطا در ارتباط با درگاه ترب‌پی'
       );
@@ -152,7 +152,7 @@ export class TorobPayProvider {
       );
       return response.data;
     } catch (error: any) {
-      console.error('❌ Eligibility error:', error.response?.data || error.message);
+      console.error('❌ Eligibility error:');
       return {
         successful: false,
         error: {
@@ -199,7 +199,7 @@ export class TorobPayProvider {
         },
       };
     } catch (error: any) {
-      console.error('❌ Create payment error:', error.response?.data || error.message);
+      console.error('❌ Create payment error:');
       return {
         successful: false,
         error: {
@@ -245,7 +245,7 @@ export class TorobPayProvider {
         },
       };
     } catch (error: any) {
-      console.error('❌ Verify error:', error.response?.data || error.message);
+      console.error('❌ Verify error:');
       return {
         successful: false,
         error: {
@@ -275,7 +275,7 @@ export class TorobPayProvider {
 
       return response.data;
     } catch (error: any) {
-      console.error('❌ Settle error:', error.response?.data || error.message);
+      console.error('❌ Settle error:');
       return {
         successful: false,
         error: {
@@ -304,7 +304,7 @@ export class TorobPayProvider {
 
       return response.data;
     } catch (error: any) {
-      console.error('❌ Cancel error:', error.response?.data || error.message);
+      console.error('❌ Cancel error:');
       return {
         successful: false,
         error: {
@@ -332,7 +332,7 @@ export class TorobPayProvider {
 
       return response.data;
     } catch (error: any) {
-      console.error('❌ Status error:', error.response?.data || error.message);
+      console.error('❌ Status error:');
       return {
         successful: false,
         error: {

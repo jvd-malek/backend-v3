@@ -41,7 +41,7 @@ export class AuthService {
     const expiresAt = getOTPExpiry();
 
     await db.insert(otps).values({ phone, code, expiresAt });
-    console.log(code);
+    if (process.env.NODE_ENV === 'development') console.log(code);
 
     // Placeholder SMS
     // await sendSMS(phone, code, "جواد");

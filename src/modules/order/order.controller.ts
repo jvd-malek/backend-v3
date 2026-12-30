@@ -10,16 +10,11 @@ export class OrderController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const page = parseInt(request.query.page || '1', 10);
-      const limit = parseInt(request.query.limit || '10', 10);
-      const projectId = request.project?.id as string;
-      const result = await this.orderService.list(projectId, page, limit, request.query.status);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const page = parseInt(request.query.page || '1', 10);
+    const limit = parseInt(request.query.limit || '10', 10);
+    const projectId = request.project?.id as string;
+    const result = await this.orderService.list(projectId, page, limit, request.query.status);
+    return reply.send(result);
   }
 
   async myOrders(
@@ -28,33 +23,23 @@ export class OrderController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const page = parseInt(request.query.page || '1', 10);
-      const limit = parseInt(request.query.limit || '10', 10);
-      const result = await this.orderService.myOrders(user.id, projectId, page, limit);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const page = parseInt(request.query.page || '1', 10);
+    const limit = parseInt(request.query.limit || '10', 10);
+    const result = await this.orderService.myOrders(user.id, projectId, page, limit);
+    return reply.send(result);
   }
 
   async getById(
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.orderService.getById(request.params.id, projectId, user);
-      if (!result.success) return reply.status(404).send(result);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.orderService.getById(request.params.id, projectId, user);
+    if (!result.success) return reply.status(404).send(result);
+    return reply.send(result);
   }
 
   async create(
@@ -79,16 +64,14 @@ export class OrderController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.orderService.create(user.id, projectId, request.body);
-      if (!result.success) return reply.status(400).send(result);
-      return reply.status(201).send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    if (request.body.paymentMethod === 'manual' && user.role !== 'admin') {
+      return reply.code(403).send({ success: false, error: 'Admin access required' });
     }
+    const result = await this.orderService.create(user.id, projectId, request.body);
+    if (!result.success) return reply.status(400).send(result);
+    return reply.status(201).send(result);
   }
 
   async updateStatus(
@@ -98,14 +81,9 @@ export class OrderController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const result = await this.orderService.updateStatus(request.params.id, projectId, request.body.status);
-      if (!result.success) return reply.status(404).send(result);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const projectId = request.project?.id as string;
+    const result = await this.orderService.updateStatus(request.params.id, projectId, request.body.status);
+    if (!result.success) return reply.status(404).send(result);
+    return reply.send(result);
   }
 }

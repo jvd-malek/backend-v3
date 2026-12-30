@@ -5,16 +5,11 @@ export class CartController {
   constructor(private cartService: CartService) { }
 
   async getCart(request: FastifyRequest, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.getCart(user.id, projectId);
-      
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.getCart(user.id, projectId);
+
+    return reply.send(result);
   }
 
   async addItem(
@@ -28,59 +23,39 @@ export class CartController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.addItem(
-        user.id,
-        projectId,
-        request.body.targetType,
-        request.body.targetId,
-        request.body.quantity || 1,
-        request.body.variantOptions || []   // 🆕
-      );
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.addItem(
+      user.id,
+      projectId,
+      request.body.targetType,
+      request.body.targetId,
+      request.body.quantity || 1,
+      request.body.variantOptions || []   // 🆕
+    );
+    return reply.send(result);
   }
 
   async mergeItems(request: FastifyRequest<{ Body: { items: Array<{ targetType: string; targetId: string; quantity: number }> } }>, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.mergeItems(user.id, projectId, request.body.items);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.mergeItems(user.id, projectId, request.body.items);
+    return reply.send(result);
   }
 
   async removeItem(request: FastifyRequest<{ Params: { itemId: string } }>, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.removeItem(user.id, projectId, request.params.itemId);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.removeItem(user.id, projectId, request.params.itemId);
+    return reply.send(result);
   }
 
   // 🆕 حذف کل محصول
   async removeProduct(request: FastifyRequest<{ Params: { productId: string } }>, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.removeProductFromCart(user.id, projectId, request.params.productId);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.removeProductFromCart(user.id, projectId, request.params.productId);
+    return reply.send(result);
   }
 
   // 🆕 آپدیت تعداد
@@ -88,32 +63,22 @@ export class CartController {
     Params: { itemId: string };
     Body: { quantity: number };
   }>, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.updateItemQuantity(
-        user.id,
-        projectId,
-        request.params.itemId,
-        request.body.quantity
-      );
-      if (!result.success) return reply.status(400).send(result);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.updateItemQuantity(
+      user.id,
+      projectId,
+      request.params.itemId,
+      request.body.quantity
+    );
+    if (!result.success) return reply.status(400).send(result);
+    return reply.send(result);
   }
 
   async clearCart(request: FastifyRequest, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      const projectId = request.project?.id as string;
-      const result = await this.cartService.clearCart(user.id, projectId);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    const user = request.user;
+    const projectId = request.project?.id as string;
+    const result = await this.cartService.clearCart(user.id, projectId);
+    return reply.send(result);
   }
 }

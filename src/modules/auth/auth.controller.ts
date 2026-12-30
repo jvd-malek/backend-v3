@@ -8,95 +8,53 @@ export class AuthController {
     request: FastifyRequest<{ Body: { phone: string } }>,
     reply: FastifyReply
   ) {
-    try {
-      const result = await this.authService.sendOtp(request.body.phone);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({
-        success: false,
-        error: 'Internal server error',
-      });
-    }
+    const result = await this.authService.sendOtp(request.body.phone);
+    return reply.send(result);
   }
 
   async verifyOtp(
     request: FastifyRequest<{ Body: { phone: string; code: string } }>,
     reply: FastifyReply
   ) {
-    try {
-      const result = await this.authService.verifyOtp(
-        request.body.phone,
-        request.body.code,
-        reply
-      );
-      if (!result.success) {
-        return reply.status(400).send(result);
-      }
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({
-        success: false,
-        error: 'Internal server error',
-      });
+    const result = await this.authService.verifyOtp(
+      request.body.phone,
+      request.body.code,
+      reply
+    );
+    if (!result.success) {
+      return reply.status(400).send(result);
     }
+    return reply.send(result);
   }
 
   async login(
     request: FastifyRequest<{ Body: { phone: string; password: string } }>,
     reply: FastifyReply
   ) {
-    try {
-      const result = await this.authService.login(
-        request.body.phone,
-        request.body.password,
-        reply
-      );
-      if (!result.success) {
-        return reply.status(401).send(result);
-      }
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({
-        success: false,
-        error: 'Internal server error',
-      });
+    const result = await this.authService.login(
+      request.body.phone,
+      request.body.password,
+      reply
+    );
+    if (!result.success) {
+      return reply.status(401).send(result);
     }
+    return reply.send(result);
   }
 
   async logout(request: FastifyRequest, reply: FastifyReply) {
-    try {
-      const result = await this.authService.logout(reply);
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({
-        success: false,
-        error: 'Internal server error',
-      });
-    }
+    const result = await this.authService.logout(reply);
+    return reply.send(result);
   }
 
   async getMe(request: FastifyRequest, reply: FastifyReply) {
-    try {
-      const user = request.user;
-      console.log(" ---------- " + user.id + " ---------- ");
+    const user = request.user;
 
-      const result = await this.authService.getMe(user.id);
-      console.log( result.success ?  result.data?.phone : " ---------- none ---------");
+    const result = await this.authService.getMe(user.id);
 
-      if (!result.success) {
-        return reply.status(404).send(result);
-      }
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({
-        success: false,
-        error: 'Internal server error',
-      });
+    if (!result.success) {
+      return reply.status(404).send(result);
     }
+    return reply.send(result);
   }
 }

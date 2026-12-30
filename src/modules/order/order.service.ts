@@ -537,10 +537,10 @@ export class OrderService {
           order.torobpayPaymentToken
         );
         if (!settleResult.successful) {
-          console.error('⚠️ TorobPay settle failed:', settleResult.error);
+          console.error('⚠️ TorobPay settle failed:');
         }
       } catch (error) {
-        console.error('⚠️ TorobPay settle error:', error);
+        console.error('⚠️ TorobPay settle error:');
       }
     }
 

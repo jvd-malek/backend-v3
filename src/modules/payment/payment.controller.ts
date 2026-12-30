@@ -25,11 +25,11 @@ export class PaymentController {
         try {
             const { transactionId, state, amount } = request.body;
 
-            console.log('📥 TorobPay Callback:', { transactionId, state, amount });
+            request.log.info('TorobPay Callback');
 
             // ── اعتبارسنجی ورودی ──
             if (!transactionId) {
-                console.error('❌ TorobPay callback: missing transactionId');
+                request.log.error('TorobPay callback');
                 return reply.redirect(
                     `${frontendUrl}/checkout/verify?success=false&source=torobpay&reason=missing_transaction_id`
                 );
@@ -37,7 +37,7 @@ export class PaymentController {
 
             // ── ۱. پرداخت ناموفق ──
             if (state !== 'OK') {
-                console.log('❌ TorobPay payment failed: state =', state);
+                request.log.info('TorobPay payment failed');
                 return reply.redirect(
                     `${frontendUrl}/checkout/verify?success=false&source=torobpay`
                 );
@@ -49,20 +49,20 @@ export class PaymentController {
             });
 
             if (!result.success) {
-                console.error('❌ TorobPay verify failed:', result.error);
+                request.log.error('TorobPay verify failed');
                 return reply.redirect(
                     `${frontendUrl}/checkout/verify?success=false&source=torobpay`
                 );
             }
 
             // ── ۳. ریدایرکت به صفحه موفقیت ──
-            console.log('✅ TorobPay payment verified:', result.data);
+            request.log.info('TorobPay payment verified');
             return reply.redirect(
                 `${frontendUrl}/checkout/verify?success=true&refId=${result.data!.refId}&orderId=${result.data!.orderId}`
             );
 
         } catch (error) {
-            console.error('❌ TorobPay callback error:', error);
+            request.log.error('TorobPay callback error');
             return reply.redirect(
                 `${frontendUrl}/checkout/verify?success=false&source=torobpay`
             );
@@ -84,11 +84,11 @@ export class PaymentController {
         try {
             const { Authority, Status } = request.query;
 
-            console.log('📥 ZarinPal Callback:', { Authority, Status });
+            request.log.info('ZarinPal Callback');
 
             // ── اعتبارسنجی ورودی ──
             if (!Authority) {
-                console.error('❌ ZarinPal callback: missing Authority');
+                request.log.error('ZarinPal callback');
                 return reply.redirect(
                     `${frontendUrl}/checkout/verify?success=false&source=zarinpal&reason=missing_authority`
                 );
@@ -96,7 +96,7 @@ export class PaymentController {
 
             // ── ۱. پرداخت ناموفق ──
             if (Status !== 'OK') {
-                console.log('❌ ZarinPal payment failed: Status =', Status);
+                request.log.info('ZarinPal payment failed');
                 return reply.redirect(
                     `${frontendUrl}/checkout/verify?success=false&source=zarinpal`
                 );
@@ -108,20 +108,20 @@ export class PaymentController {
             });
 
             if (!result.success) {
-                console.error('❌ ZarinPal verify failed:', result.error);
+                request.log.error('ZarinPal verify failed');
                 return reply.redirect(
                     `${frontendUrl}/checkout/verify?success=false&source=zarinpal`
                 );
             }
 
             // ── ۳. ریدایرکت به صفحه موفقیت ──
-            console.log('✅ ZarinPal payment verified:', result.data);
+            request.log.info('ZarinPal payment verified');
             return reply.redirect(
                 `${frontendUrl}/checkout/verify?success=true&refId=${result.data!.refId}&orderId=${result.data!.orderId}`
             );
 
         } catch (error) {
-            console.error('❌ ZarinPal callback error:', error);
+            request.log.error('ZarinPal callback error');
             return reply.redirect(
                 `${frontendUrl}/checkout/verify?success=false&source=zarinpal`
             );
@@ -139,63 +139,55 @@ export class PaymentController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const { orderId, authority, paymentToken } = request.query;
+          const { orderId, authority, paymentToken } = request.query;
 
-            if (!orderId && !authority && !paymentToken) {
-                return reply.status(400).send({
-                    success: false,
-                    error: 'orderId, authority, or paymentToken required',
-                });
-            }
+          if (!orderId && !authority && !paymentToken) {
+              return reply.status(400).send({
+                  success: false,
+                  error: 'orderId, authority, or paymentToken required',
+              });
+          }
 
-            const conditions: any[] = [];
+          const conditions: any[] = [];
 
-            if (orderId) {
-                conditions.push(eq(orders.id, orderId));
-            }
-            if (authority) {
-                conditions.push(eq(orders.authority, authority));
-            }
-            if (paymentToken) {
-                conditions.push(eq(orders.torobpayPaymentToken, paymentToken));
-            }
+          if (orderId) {
+              conditions.push(eq(orders.id, orderId));
+          }
+          if (authority) {
+              conditions.push(eq(orders.authority, authority));
+          }
+          if (paymentToken) {
+              conditions.push(eq(orders.torobpayPaymentToken, paymentToken));
+          }
 
-            const where = and(...conditions);
+          const where = and(...conditions);
 
-            const [order] = await db
-                .select({
-                    id: orders.id,
-                    status: orders.status,
-                    paymentStatus: orders.paymentStatus,
-                    paymentMethod: orders.paymentMethod,
-                    refId: orders.refId,
-                    finalPrice: orders.finalPrice,
-                    createdAt: orders.createdAt,
-                })
-                .from(orders)
-                .where(where)
-                .limit(1);
+          const [order] = await db
+              .select({
+                  id: orders.id,
+                  status: orders.status,
+                  paymentStatus: orders.paymentStatus,
+                  paymentMethod: orders.paymentMethod,
+                  refId: orders.refId,
+                  finalPrice: orders.finalPrice,
+                  createdAt: orders.createdAt,
+              })
+              .from(orders)
+              .where(where)
+              .limit(1);
 
-            if (!order) {
-                return reply.status(404).send({
-                    success: false,
-                    error: 'Order not found',
-                });
-            }
+          if (!order) {
+              return reply.status(404).send({
+                  success: false,
+                  error: 'Order not found',
+              });
+          }
 
-            return reply.send({
-                success: true,
-                data: order,
-            });
+          return reply.send({
+              success: true,
+              data: order,
+          });
 
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({
-                success: false,
-                error: 'Internal server error',
-            });
-        }
     }
 
     // ── بررسی صلاحیت ترب‌پی ──
@@ -205,42 +197,34 @@ export class PaymentController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const amount = parseInt(request.query.amount, 10);
-            if (isNaN(amount) || amount <= 0) {
-                return reply.status(400).send({
-                    success: false,
-                    error: 'Invalid amount',
-                });
-            }
+          const amount = parseInt(request.query.amount, 10);
+          if (isNaN(amount) || amount <= 0) {
+              return reply.status(400).send({
+                  success: false,
+                  error: 'Invalid amount',
+              });
+          }
 
-            // حداقل ۲۰۰,۰۰۰ ریال طبق داکیومنت ترب‌پی
-            if (amount < 200000) {
-                return reply.send({
-                    success: true,
-                    data: {
-                        successful: true,
-                        response: {
-                            eligible: false,
-                            title_message: 'پرداخت اقساطی با ترب‌پی',
-                            description: 'مبلغ قابل پرداخت با ترب‌پی حداقل ۲۰۰,۰۰۰ ریال است',
-                        },
-                    },
-                });
-            }
+          // حداقل ۲۰۰,۰۰۰ ریال طبق داکیومنت ترب‌پی
+          if (amount < 200000) {
+              return reply.send({
+                  success: true,
+                  data: {
+                      successful: true,
+                      response: {
+                          eligible: false,
+                          title_message: 'پرداخت اقساطی با ترب‌پی',
+                          description: 'مبلغ قابل پرداخت با ترب‌پی حداقل ۲۰۰,۰۰۰ ریال است',
+                      },
+                  },
+              });
+          }
 
-            const result = await this.paymentService.checkEligibility('torobpay', amount);
-            return reply.send({
-                success: true,
-                data: result,
-            });
+          const result = await this.paymentService.checkEligibility('torobpay', amount);
+          return reply.send({
+              success: true,
+              data: result,
+          });
 
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({
-                success: false,
-                error: 'Internal server error',
-            });
-        }
     }
 }

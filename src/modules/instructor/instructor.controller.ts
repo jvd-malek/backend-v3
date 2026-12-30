@@ -15,23 +15,18 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const page = parseInt(request.query.page || '1', 10);
-      const limit = parseInt(request.query.limit || '10', 10);
+    const projectId = request.project?.id as string;
+    const page = parseInt(request.query.page || '1', 10);
+    const limit = parseInt(request.query.limit || '10', 10);
 
-      const result = await this.instructorService.list({
-        page,
-        limit,
-        projectId,
-        search: request.query.search,
-      });
+    const result = await this.instructorService.list({
+      page,
+      limit,
+      projectId,
+      search: request.query.search,
+    });
 
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    return reply.send(result);
   }
 
   // ── دریافت مدرس با ID ──
@@ -39,17 +34,12 @@ export class InstructorController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const result = await this.instructorService.getById(request.params.id, projectId);
-      if (!result.success) {
-        return reply.status(404).send(result);
-      }
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
+    const projectId = request.project?.id as string;
+    const result = await this.instructorService.getById(request.params.id, projectId);
+    if (!result.success) {
+      return reply.status(404).send(result);
     }
+    return reply.send(result);
   }
 
   // ── دریافت پروفایل مدرس ──
@@ -57,16 +47,11 @@ export class InstructorController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    try {
-      const result = await this.instructorService.getProfile(request.params.id);
-      if (!result.success) {
-        return reply.status(404).send(result);
-      }
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
+    const result = await this.instructorService.getProfile(request.params.id);
+    if (!result.success) {
+      return reply.status(404).send(result);
     }
+    return reply.send(result);
   }
 
   // ── دریافت محتوای کامل یک مدرس ──
@@ -77,24 +62,19 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
+    const projectId = request.project?.id as string;
+    const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-      const result = await this.instructorService.getFullContent(
-        request.params.id,
-        projectId,
-        limit
-      );
+    const result = await this.instructorService.getFullContent(
+      request.params.id,
+      projectId,
+      limit
+    );
 
-      if (!result.success) {
-        return reply.status(404).send(result);
-      }
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
+    if (!result.success) {
+      return reply.status(404).send(result);
     }
+    return reply.send(result);
   }
 
   // ── دریافت دوره‌های یک مدرس ──
@@ -105,21 +85,16 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
+    const projectId = request.project?.id as string;
+    const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-      const result = await this.instructorService.getCourses(
-        request.params.id,
-        projectId,
-        limit
-      );
+    const result = await this.instructorService.getCourses(
+      request.params.id,
+      projectId,
+      limit
+    );
 
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    return reply.send(result);
   }
 
   // ── دریافت ورکشاپ‌های یک مدرس ──
@@ -130,21 +105,16 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
+    const projectId = request.project?.id as string;
+    const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-      const result = await this.instructorService.getWorkshops(
-        request.params.id,
-        projectId,
-        limit
-      );
+    const result = await this.instructorService.getWorkshops(
+      request.params.id,
+      projectId,
+      limit
+    );
 
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    return reply.send(result);
   }
 
   // ── دریافت مقالات یک مدرس ──
@@ -155,20 +125,15 @@ export class InstructorController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const projectId = request.project?.id as string;
-      const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
+    const projectId = request.project?.id as string;
+    const limit = request.query.limit ? parseInt(request.query.limit, 10) : undefined;
 
-      const result = await this.instructorService.getArticles(
-        request.params.id,
-        projectId,
-        limit
-      );
+    const result = await this.instructorService.getArticles(
+      request.params.id,
+      projectId,
+      limit
+    );
 
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply.status(500).send({ success: false, error: 'Internal server error' });
-    }
+    return reply.send(result);
   }
 }

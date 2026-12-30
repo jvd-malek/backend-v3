@@ -47,7 +47,6 @@ export class CartService {
   // ──────────────────────────────────────────
 
   async getCart(userId: string, projectId: string) {
-    console.log("*************************************");
     
     const cart = await this.getOrCreateCart(userId, projectId);
     const items = await db

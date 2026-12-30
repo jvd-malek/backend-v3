@@ -9,24 +9,19 @@ export class SessionController {
         request: FastifyRequest<{ Params: { courseId: string } }>,
         reply: FastifyReply
     ) {
+        let userId: string | undefined;
         try {
-            let userId: string | undefined;
-            try {
-                await request.jwtVerify();
-                userId = request.user?.id;
-            } catch {
-                // not logged in
-            }
-
-            const result = await this.sessionService.getByCourse(
-                request.params.courseId,
-                userId
-            );
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({ success: false, error: 'Internal server error' });
+            await request.jwtVerify();
+            userId = request.user?.id;
+        } catch {
+            // not logged in
         }
+
+        const result = await this.sessionService.getByCourse(
+            request.params.courseId,
+            userId
+        );
+        return reply.send(result);
     }
 
     // ── دریافت یک جلسه با دسترسی ──
@@ -36,33 +31,28 @@ export class SessionController {
         }>,
         reply: FastifyReply
     ) {
+        let userId: string | undefined;
         try {
-            let userId: string | undefined;
-            try {
-                await request.jwtVerify();
-                userId = request.user?.id;
-            } catch {
-                // not logged in
-            }
-
-            const projectId = request.project?.id as string;
-
-            const result = await this.sessionService.getByIdWithAccess(
-                request.params.sessionId,
-                request.params.courseSlug,
-                projectId,
-                userId
-            );
-
-            if (!result.success) {
-                return reply.status(403).send(result);
-            }
-
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({ success: false, error: 'Internal server error' });
+            await request.jwtVerify();
+            userId = request.user?.id;
+        } catch {
+            // not logged in
         }
+
+        const projectId = request.project?.id as string;
+
+        const result = await this.sessionService.getByIdWithAccess(
+            request.params.sessionId,
+            request.params.courseSlug,
+            projectId,
+            userId
+        );
+
+        if (!result.success) {
+            return reply.status(403).send(result);
+        }
+
+        return reply.send(result);
     }
 
     // ── ایجاد جلسه ──
@@ -82,27 +72,22 @@ export class SessionController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const user = request.user;
-            const isAuthorized = await this.sessionService.isOwnerOrAdmin(
-                request.params.courseId,
-                user.id,
-                user.role
-            );
+        const user = request.user;
+        const isAuthorized = await this.sessionService.isOwnerOrAdmin(
+            request.params.courseId,
+            user.id,
+            user.role
+        );
 
-            if (!isAuthorized) {
-                return reply.status(403).send({ success: false, error: 'Forbidden' });
-            }
-
-            const result = await this.sessionService.create(
-                request.params.courseId,
-                request.body
-            );
-            return reply.status(201).send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({ success: false, error: 'Internal server error' });
+        if (!isAuthorized) {
+            return reply.status(403).send({ success: false, error: 'Forbidden' });
         }
+
+        const result = await this.sessionService.create(
+            request.params.courseId,
+            request.body
+        );
+        return reply.status(201).send(result);
     }
 
     // ── بروزرسانی جلسه ──
@@ -123,32 +108,27 @@ export class SessionController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const user = request.user;
-            const isAuthorized = await this.sessionService.isOwnerOrAdmin(
-                request.params.sessionId,
-                user.id,
-                user.role
-            );
+        const user = request.user;
+        const isAuthorized = await this.sessionService.isOwnerOrAdmin(
+            request.params.sessionId,
+            user.id,
+            user.role
+        );
 
-            if (!isAuthorized) {
-                return reply.status(403).send({ success: false, error: 'Forbidden' });
-            }
-
-            const result = await this.sessionService.update(
-                request.params.sessionId,
-                request.body
-            );
-
-            if (!result.success) {
-                return reply.status(404).send(result);
-            }
-
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({ success: false, error: 'Internal server error' });
+        if (!isAuthorized) {
+            return reply.status(403).send({ success: false, error: 'Forbidden' });
         }
+
+        const result = await this.sessionService.update(
+            request.params.sessionId,
+            request.body
+        );
+
+        if (!result.success) {
+            return reply.status(404).send(result);
+        }
+
+        return reply.send(result);
     }
 
     // ── حذف جلسه ──
@@ -156,17 +136,12 @@ export class SessionController {
         request: FastifyRequest<{ Params: { courseId: string; sessionId: string } }>,
         reply: FastifyReply
     ) {
-        try {
-            const result = await this.sessionService.remove(request.params.sessionId);
+        const result = await this.sessionService.remove(request.params.sessionId);
 
-            if (!result.success) {
-                return reply.status(404).send(result);
-            }
-
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply.status(500).send({ success: false, error: 'Internal server error' });
+        if (!result.success) {
+            return reply.status(404).send(result);
         }
+
+        return reply.send(result);
     }
 }

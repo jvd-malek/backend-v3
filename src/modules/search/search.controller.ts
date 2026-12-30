@@ -15,25 +15,18 @@ export class SearchController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const page = parseInt(request.query.page || '1', 10);
-      const limit = parseInt(request.query.limit || '10', 10);
-      const projectId = request.project?.id as string;
+    const page = parseInt(request.query.page || '1', 10);
+    const limit = parseInt(request.query.limit || '10', 10);
+    const projectId = request.project?.id as string;
 
-      const result = await this.searchService.search({
-        q: request.query.q || '',
-        type: (request.query.type as SearchQuery['type']) || 'all',
-        page,
-        limit,
-        projectId,
-      });
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply
-        .status(500)
-        .send({ success: false, error: 'Internal server error' });
-    }
+    const result = await this.searchService.search({
+      q: request.query.q || '',
+      type: (request.query.type as SearchQuery['type']) || 'all',
+      page,
+      limit,
+      projectId,
+    });
+    return reply.send(result);
   }
 
   async suggest(
@@ -42,22 +35,15 @@ export class SearchController {
     }>,
     reply: FastifyReply
   ) {
-    try {
-      const limit = parseInt(request.query.limit || '5', 10);
-      const projectId = request.project?.id as string;
-      const result = await this.searchService.suggest({
-        q: request.query.q || '',
-        type: 'all',
-        page: 1,
-        limit,
-        projectId,
-      });
-      return reply.send(result);
-    } catch (error) {
-      request.log.error(error);
-      return reply
-        .status(500)
-        .send({ success: false, error: 'Internal server error' });
-    }
+    const limit = parseInt(request.query.limit || '5', 10);
+    const projectId = request.project?.id as string;
+    const result = await this.searchService.suggest({
+      q: request.query.q || '',
+      type: 'all',
+      page: 1,
+      limit,
+      projectId,
+    });
+    return reply.send(result);
   }
 }

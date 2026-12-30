@@ -10,18 +10,11 @@ export class FaqController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const result = await this.faqService.list(
-                request.query.targetType,
-                request.query.targetId
-            );
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply
-                .status(500)
-                .send({ success: false, error: 'Internal server error' });
-        }
+        const result = await this.faqService.list(
+            request.query.targetType,
+            request.query.targetId
+        );
+        return reply.send(result);
     }
 
     async listForAdmin(
@@ -34,26 +27,19 @@ export class FaqController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const isActive =
-                request.query.isActive === 'true'
-                    ? true
-                    : request.query.isActive === 'false'
-                    ? false
-                    : undefined;
+        const isActive =
+            request.query.isActive === 'true'
+                ? true
+                : request.query.isActive === 'false'
+                ? false
+                : undefined;
 
-            const result = await this.faqService.listForAdmin({
-                targetType: request.query.targetType,
-                targetId: request.query.targetId,
-                isActive,
-            });
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply
-                .status(500)
-                .send({ success: false, error: 'Internal server error' });
-        }
+        const result = await this.faqService.listForAdmin({
+            targetType: request.query.targetType,
+            targetId: request.query.targetId,
+            isActive,
+        });
+        return reply.send(result);
     }
 
     async create(
@@ -68,16 +54,9 @@ export class FaqController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const projectId = request.project?.id as string;
-            const result = await this.faqService.create(request.body, projectId);
-            return reply.status(201).send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply
-                .status(500)
-                .send({ success: false, error: 'Internal server error' });
-        }
+        const projectId = request.project?.id as string;
+        const result = await this.faqService.create(request.body, projectId);
+        return reply.status(201).send(result);
     }
 
     async update(
@@ -94,34 +73,20 @@ export class FaqController {
         }>,
         reply: FastifyReply
     ) {
-        try {
-            const result = await this.faqService.update(
-                request.params.id,
-                request.body
-            );
-            if (!result.success) return reply.status(404).send(result);
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply
-                .status(500)
-                .send({ success: false, error: 'Internal server error' });
-        }
+        const result = await this.faqService.update(
+            request.params.id,
+            request.body
+        );
+        if (!result.success) return reply.status(404).send(result);
+        return reply.send(result);
     }
 
     async remove(
         request: FastifyRequest<{ Params: { id: string } }>,
         reply: FastifyReply
     ) {
-        try {
-            const result = await this.faqService.remove(request.params.id);
-            if (!result.success) return reply.status(404).send(result);
-            return reply.send(result);
-        } catch (error) {
-            request.log.error(error);
-            return reply
-                .status(500)
-                .send({ success: false, error: 'Internal server error' });
-        }
+        const result = await this.faqService.remove(request.params.id);
+        if (!result.success) return reply.status(404).send(result);
+        return reply.send(result);
     }
 }
