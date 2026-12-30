@@ -4,3 +4,7 @@ import * as schema from './schema/index.js';
 
 const queryClient = postgres(process.env.DATABASE_URL!);
 export const db = drizzle(queryClient, { schema });
+
+export async function closeDatabase() {
+  await queryClient.end({ timeout: 5 });
+}

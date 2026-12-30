@@ -47,6 +47,6 @@ async function cleanupOldNotifications() {
 }
 
 // ── هر روز ساعت ۲ بامداد ──
-cron.schedule('0 2 * * *', cleanupOldNotifications);
-
-console.log('📅 Notification cleanup cron job scheduled at 2:00 AM daily');
+export function scheduleNotification() {
+  return cron.schedule('0 2 * * *', cleanupOldNotifications);
+}

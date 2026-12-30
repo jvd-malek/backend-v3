@@ -406,9 +406,11 @@ After each purchase, `showStock` decreases. When `showStock` reaches 0 and `stoc
 | Variable | Description |
 |----------|-------------|
 | `DATABASE_URL` | PostgreSQL connection string |
-| `JWT_SECRET` | JWT signing secret |
-| `JWT_EXPIRES_IN` | Token expiry (default: `7d`) |
-| `PORT` | Server port (default: `3000`) |
+| `JWT_SECRET` | Required JWT signing secret |
+| `COOKIE_SECRET` | Required independent cookie secret |
+| `JWT_EXPIRES_IN` | Token expiry (default: `60d`) |
+| `HOST` | Bind address (default: `0.0.0.0`) |
+| `PORT` | Server port (default: `3010`) |
 | `UPLOADS_PATH` | Upload directory (default: `./uploads`) |
 | `FRONTEND_URL` | Frontend URL for payment redirects |
 | `SMS_USERNAME` | ippanel (Faraz) username |
