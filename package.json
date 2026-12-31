@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "benchmark:search": "npm run build && node scripts/tests.mjs benchmark",
     "test": "npm run build && node scripts/tests.mjs all",
     "test:unit": "npm run build && node scripts/tests.mjs unit",
     "test:integration": "npm run build && node scripts/tests.mjs integration",

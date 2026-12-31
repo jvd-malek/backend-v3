@@ -1,3 +1,5 @@
+import { catalogOrder } from '../../shared/search/ranking.js';
+import { searchMeta } from '../../shared/search/log.js';
 import { categoryTree } from '../../shared/category-tree.js';
 import { db } from '../../db/index.js';
 import { articles, articleSections, users, categories, instructorProfiles } from '../../db/schema/index.js';
@@ -66,10 +68,7 @@ export class ArticleService {
 
         let rank: SQL | undefined;
         if (query.search && query.search.trim().length > 0) {
-            const searchResult = buildSearchWithRank(query.search, {
-                title: articles.title,
-                description: articles.description,
-            });
+            const searchResult = buildSearchWithRank(query.search, articles);
             if (searchResult.where) {
                 conditions.push(searchResult.where);
             }
@@ -77,34 +76,6 @@ export class ArticleService {
         }
 
         const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-        let orderBy: any;
-        if (rank) {
-            orderBy = desc(rank);
-        } else {
-            switch (query.sort) {
-                case 'newest':
-                    orderBy = desc(articles.createdAt);
-                    break;
-                case 'oldest':
-                    orderBy = asc(articles.createdAt);
-                    break;
-                case 'popular':
-                    orderBy = desc(articles.views);
-                    break;
-                case 'read_time_asc':
-                    orderBy = asc(articles.readTime);
-                    break;
-                case 'read_time_desc':
-                    orderBy = desc(articles.readTime);
-                    break;
-                case 'rating':
-                    orderBy = desc(articles.rating);
-                    break;
-                default:
-                    orderBy = desc(articles.createdAt);
-            }
-        }
 
         const [data, countResult] = await Promise.all([
             db.select({
@@ -127,7 +98,7 @@ export class ArticleService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(orderBy, articles.id),
+                .orderBy(...catalogOrder(articles, query.sort, rank)),
             db.select({ count: sql<number>`count(*)` }).from(articles).where(where),
         ]);
 
@@ -135,7 +106,7 @@ export class ArticleService {
         return {
             success: true,
             data,
-            meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+            meta: { ...await searchMeta(query.search, 'articles', page, total), total, page, limit, totalPages: Math.ceil(total / limit) },
         };
     }
 

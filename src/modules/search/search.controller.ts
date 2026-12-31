@@ -9,6 +9,7 @@ export class SearchController {
       Querystring: {
         q?: string;
         type?: string;
+        sort?: string;
         page?: string;
         limit?: string;
       };
@@ -19,6 +20,7 @@ export class SearchController {
     const limit = parseInt(request.query.limit || '10', 10);
     const result = await this.searchService.search({
       q: request.query.q || '',
+      sort: request.query.sort,
       type: (request.query.type as SearchQuery['type']) || 'all',
       page,
       limit,

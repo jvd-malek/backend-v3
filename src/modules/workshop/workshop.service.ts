@@ -1,3 +1,5 @@
+import { catalogOrder } from '../../shared/search/ranking.js';
+import { searchMeta } from '../../shared/search/log.js';
 import { categoryTree } from '../../shared/category-tree.js';
 import { db } from '../../db/index.js';
 import { workshops, workshopEnrollments, users, categories, instructorProfiles } from '../../db/schema/index.js';
@@ -187,10 +189,7 @@ export class WorkshopService {
     // ── جستجو ──
     let rank: SQL | undefined;
     if (query.search && query.search.trim().length > 0) {
-      const searchResult = buildSearchWithRank(query.search, {
-        title: workshops.title,
-        description: workshops.description,
-      });
+      const searchResult = buildSearchWithRank(query.search, workshops);
       if (searchResult.where) {
         conditions.push(searchResult.where);
       }
@@ -198,37 +197,6 @@ export class WorkshopService {
     }
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-    let orderBy: any;
-    if (rank) {
-      orderBy = desc(rank);
-    } else {
-      switch (query.sort) {
-        case 'newest':
-          orderBy = desc(workshops.startDate);
-          break;
-        case 'oldest':
-          orderBy = asc(workshops.startDate);
-          break;
-        case 'price_asc':
-          orderBy = asc(workshops.price);
-          break;
-        case 'price_desc':
-          orderBy = desc(workshops.price);
-          break;
-        case 'capacity_asc':
-          orderBy = asc(workshops.currentEnrollment);
-          break;
-        case 'capacity_desc':
-          orderBy = desc(workshops.currentEnrollment);
-          break;
-        case 'rating':
-          orderBy = desc(workshops.rating);
-          break;
-        default:
-          orderBy = desc(workshops.startDate);
-      }
-    }
 
     const [data, countResult] = await Promise.all([
       db.select({
@@ -258,7 +226,7 @@ export class WorkshopService {
         .from(workshops)
         .leftJoin(users, eq(workshops.instructorId, users.id))
         .where(where)
-        .orderBy(orderBy, workshops.id)
+        .orderBy(...catalogOrder(workshops, query.sort, rank))
         .limit(limit)
         .offset(offset),
       db.select({ count: sql<number>`count(*)` })
@@ -271,7 +239,7 @@ export class WorkshopService {
     return {
       success: true,
       data,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+      meta: { ...await searchMeta(query.search, 'workshops', page, total), total, page, limit, totalPages: Math.ceil(total / limit) },
     };
   }
 

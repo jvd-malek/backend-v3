@@ -39,3 +39,5 @@ export { assessmentStatusEnum, assessments } from './assessment.js';
 export { dailyFreeViews } from './dailyFreeView.js';
 export { chapters } from './chapter.js';
 export { sessionSections } from './sessionSection.js';
+
+export { searchLogs } from './searchLog.js';

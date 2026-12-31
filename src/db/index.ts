@@ -17,10 +17,11 @@ export async function assertDatabaseReady() {
       AND to_regclass('instructor_projects') IS NULL
       AND to_regclass('user_addresses') IS NOT NULL
       AND to_regclass('orders') IS NOT NULL
+      AND to_regclass('search_logs') IS NOT NULL
       AND NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = current_schema() AND column_name = 'project_id'
       ) AS ready
   `;
-  if (!state?.ready) throw new Error('Expected an isolated NeyNegar database after migration 0008');
+  if (!state?.ready) throw new Error('Expected an isolated NeyNegar database after migration 0009');
 }

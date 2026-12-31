@@ -1,3 +1,5 @@
+import { catalogOrder } from '../../shared/search/ranking.js';
+import { searchMeta } from '../../shared/search/log.js';
 import { categoryTree } from '../../shared/category-tree.js';
 import { businessDate } from '../../shared/business-time.js';
 import { db } from '../../db/index.js';
@@ -489,10 +491,7 @@ export class CourseService {
 
         let rank: SQL | undefined;
         if (query.search && query.search.trim().length > 0) {
-            const searchResult = buildSearchWithRank(query.search, {
-                title: courses.title,
-                description: courses.description,
-            });
+            const searchResult = buildSearchWithRank(query.search, courses);
             if (searchResult.where) {
                 conditions.push(searchResult.where);
             }
@@ -500,21 +499,6 @@ export class CourseService {
         }
 
         const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-        let orderBy: any;
-        if (rank) {
-            orderBy = desc(rank);
-        } else {
-            switch (query.sort) {
-                case 'newest': orderBy = desc(courses.createdAt); break;
-                case 'oldest': orderBy = asc(courses.createdAt); break;
-                case 'popular': orderBy = desc(courses.enrollmentCount); break;
-                case 'rating': orderBy = desc(courses.rating); break;
-                case 'price_asc': orderBy = asc(courses.price); break;
-                case 'price_desc': orderBy = desc(courses.price); break;
-                default: orderBy = desc(courses.createdAt);
-            }
-        }
 
         const selectFields = {
             id: courses.id,
@@ -561,12 +545,12 @@ export class CourseService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(orderBy, courses.id),
+                .orderBy(...catalogOrder(courses, query.sort, rank)),
             db.select({ count: sql<number>`count(*)` }).from(courses).where(where),
         ]);
 
         const total = Number(countResult[0]?.count || 0);
-        return { success: true, data, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+        return { success: true, data, meta: { ...await searchMeta(query.search, 'courses', page, total), total, page, limit, totalPages: Math.ceil(total / limit) } };
     }
 
     // ── دریافت دوره با ID ──

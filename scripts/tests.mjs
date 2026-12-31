@@ -17,7 +17,7 @@ function run(args) {
 }
 const paths = names => names.map(f => 'tests/' + f);
 const base = process.env.TEST_DATABASE_URL;
-if (mode === 'integration' && !base) throw new Error('Set TEST_DATABASE_URL as described in TESTING.md');
+if (['benchmark','integration'].includes(mode) && !base) throw new Error('Set TEST_DATABASE_URL as described in TESTING.md');
 if (mode === 'watch') {
   const compiler = spawn(process.execPath, ['node_modules/typescript/bin/tsc','--watch','--preserveWatchOutput'], { env, stdio: 'inherit' });
   try { run(['--test','--watch',...paths(unit)]); } finally { compiler.kill(); }
@@ -41,7 +41,8 @@ if (mode === 'watch') {
       selected.push(...integration);
     } else if (mode !== 'unit') console.warn('PostgreSQL integration tests omitted: TEST_DATABASE_URL is unset');
     const coverage = mode === 'coverage' ? ['--experimental-test-coverage','--test-coverage-include=dist/**/*.js'] : [];
-    run(['--test', ...coverage, ...paths(selected)]);
+    if (mode === 'benchmark') run(['scripts/benchmark-search.mjs']);
+    else run(['--test', ...coverage, ...paths(selected)]);
   } finally {
     try {
       if (database) await admin`DROP DATABASE ${admin(database)}`;

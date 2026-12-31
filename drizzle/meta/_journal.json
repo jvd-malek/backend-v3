@@ -64,6 +64,13 @@
       "when": 1798707815465,
       "tag": "0008_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798717302592,
+      "tag": "0009_persian_search",
+      "breakpoints": true
     }
   ]
 }

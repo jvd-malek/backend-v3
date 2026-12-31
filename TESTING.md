@@ -37,3 +37,17 @@ npm test
 تست مستقل را در tests با پسوند .test.mjs و تست دیتابیس را با پسوند .integration.test.mjs بسازید. تست‌های دیتابیس یک اجرای مشترک ممکن است هم‌زمان باشند. داده‌ی هر تست را با شناسه و فیلتر مشخص جدا کنید و اتصال‌ها را با t.after ببندید. با اضافه‌شدن فایل جدید watch را دوباره راه بیندازید.
 
 تست‌های فعلی پرداخت دستی، هویت، دفترچه آدرس، مالکیت سفارش، انتشار مدرس، فیلترهای فهرست و جستجو را با داده ساختگی بررسی می‌کنند. آزمون زمان رزرو فقط محاسبه مهلت را می‌سنجد. پرداخت واقعی، ارسال پیامک، کسر موجودی SKU و رقابت هم‌زمان رزرو جزو این آزمون‌ها نیستند.
+
+## Search benchmark 5.3.0.1
+
+Set TEST_DATABASE_URL as above and run `npm run benchmark:search`. The runner creates and drops a dedicated database. Fastify inject uses simulated separate clients, warm-up then 20 samples per case. Four concurrent requests run in five batches. Times include validation, count, logging and serialization, excluding network. SQL counts use postgres.js debug callbacks including connection setup. RSS is a Node snapshot, not peak or database memory. EXPLAIN ANALYZE covers the ranked candidate query only. The run used title/body trigram and title FTS indexes at all sizes.
+
+Local PostgreSQL 19, synthetic short descriptions. Cells are mean / nearest-rank p95 in ms. The two-word query matches 2.1%, the common word 10%.
+
+| Rows | List مرکب آبی | Global type=products مرکب آبی x4 | List کتاب |
+|---|---|---|---|
+| 1000 | 13.73 / 25.83 | 32.15 / 61.86 | 13.72 / 24.34 |
+| 10000 | 23.22 / 34.52 | 28.63 / 44.72 | 21.50 / 30.86 |
+| 100000 | 52.88 / 60.09 | 87.20 / 114.15 | 89.29 / 100.97 |
+
+List 4 SQL calls, global product scope 3–3.3 per request. RSS snapshots 120–304 MiB. These are exploratory measurements, not production guarantees. Recheck with representative descriptions, feature rows and category distributions after import.

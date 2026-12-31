@@ -42,7 +42,7 @@ export const listQueries = {
     status: choice(courseStatusEnum.enumValues), sort: choice([...sorts,'popular']) }),
   workshop: Type.Object({ ...priced, instructorId: id, fromDate: date, toDate: date, hasCapacity: flag,
     status: choice(workshopStatusEnum.enumValues), sort: choice([...sorts,'capacity_asc','capacity_desc']) }),
-  search: Type.Object({ ...paging, q: text, type: choice(['all','products','articles','courses','workshops']) }),
+  search: Type.Object({ ...paging, q: text, sort: choice([...sorts,'popular','stock_asc','stock_desc','discount_desc','read_time_asc','read_time_desc','capacity_asc','capacity_desc']), type: choice(['all','products','articles','courses','workshops']) }),
 };
 
 const pagePattern = new RegExp(page);

@@ -1,3 +1,5 @@
+import { catalogOrder } from '../../shared/search/ranking.js';
+import { searchMeta } from '../../shared/search/log.js';
 import { db } from '../../db/index.js';
 import {
   courses,
@@ -15,6 +17,7 @@ export type SearchType = 'courses' | 'articles' | 'products' | 'workshops' | 'al
 export interface SearchQuery {
   q: string;
   type?: SearchType;
+  sort?: string;
   page: number;
   limit: number;
 }
@@ -30,7 +33,7 @@ export class SearchService {
     const empty = {
       courses: [] as unknown[],
       articles: [] as unknown[],
-      products: [] as unknown[],
+      products: [] as { id: string }[],
       workshops: [] as unknown[],
     };
 
@@ -46,10 +49,7 @@ export class SearchService {
 
     // ── ۱. دوره‌ها ──
     if (type === 'all' || type === 'courses') {
-      const { where, rank } = buildSearchWithRank(q, {
-        title: courses.title,
-        description: courses.description,
-      });
+      const { where, rank } = buildSearchWithRank(q, courses);
 
       const conditions: SQL[] = [
         eq(courses.isPublished, true),
@@ -90,7 +90,7 @@ export class SearchService {
           .leftJoin(users, eq(courses.instructorId, users.id))
           .leftJoin(categories, eq(courses.categoryId, categories.id))
           .where(finalWhere)
-          .orderBy(desc(rank), courses.id)
+          .orderBy(...catalogOrder(courses, query.sort, rank))
           .limit(limit)
           .offset(offset),
         !includeCounts ? [] : db
@@ -105,10 +105,7 @@ export class SearchService {
 
     // ── ۲. مقالات ──
     if (type === 'all' || type === 'articles') {
-      const { where, rank } = buildSearchWithRank(q, {
-        title: articles.title,
-        description: articles.description,
-      });
+      const { where, rank } = buildSearchWithRank(q, articles);
 
       const conditions: SQL[] = [
         eq(articles.isPublished, true),
@@ -142,7 +139,7 @@ export class SearchService {
           .leftJoin(users, eq(articles.authorId, users.id))
           .leftJoin(categories, eq(articles.categoryId, categories.id))
           .where(finalWhere)
-          .orderBy(desc(rank), articles.id)
+          .orderBy(...catalogOrder(articles, query.sort, rank))
           .limit(limit)
           .offset(offset),
         !includeCounts ? [] : db
@@ -157,10 +154,7 @@ export class SearchService {
 
     // ── ۳. محصولات ──
     if (type === 'all' || type === 'products') {
-      const { where, rank } = buildSearchWithRank(q, {
-        title: products.title,
-        description: products.description,
-      });
+      const { where, rank } = buildSearchWithRank(q, products);
 
       const conditions: SQL[] = [sql`${products.status} <> 'inactive'`];
       if (where) conditions.push(where);
@@ -189,7 +183,7 @@ export class SearchService {
           .from(products)
           .leftJoin(categories, eq(products.categoryId, categories.id))
           .where(finalWhere)
-          .orderBy(desc(rank), products.id)
+          .orderBy(...catalogOrder(products, query.sort, rank))
           .limit(limit)
           .offset(offset),
         !includeCounts ? [] : db
@@ -204,10 +198,7 @@ export class SearchService {
 
     // ── ۴. ورکشاپ‌ها ──
     if (type === 'all' || type === 'workshops') {
-      const { where, rank } = buildSearchWithRank(q, {
-        title: workshops.title,
-        description: workshops.description,
-      });
+      const { where, rank } = buildSearchWithRank(q, workshops);
 
       const conditions: SQL[] = [
         eq(workshops.isPublished, true),
@@ -242,7 +233,7 @@ export class SearchService {
           .from(workshops)
           .leftJoin(users, eq(workshops.instructorId, users.id))
           .where(finalWhere)
-          .orderBy(desc(rank), workshops.id)
+          .orderBy(...catalogOrder(workshops, query.sort, rank))
           .limit(limit)
           .offset(offset),
         !includeCounts ? [] : db
@@ -262,6 +253,7 @@ export class SearchService {
       success: true,
       data,
       meta: {
+        ...(includeCounts ? await searchMeta(q, type, page, total, data.products.map(row => row.id)) : {}),
         total,
         page,
         limit,

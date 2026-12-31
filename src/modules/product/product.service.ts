@@ -1,3 +1,5 @@
+import { catalogOrder } from '../../shared/search/ranking.js';
+import { searchMeta } from '../../shared/search/log.js';
 import { categoryTree } from '../../shared/category-tree.js';
 import { db } from '../../db/index.js';
 import {
@@ -140,32 +142,12 @@ export class ProductService {
 
         let rank: SQL | undefined;
         if (query.search && query.search.trim().length > 0) {
-            const searchResult = buildSearchWithRank(query.search, {
-                title: products.title,
-                description: products.description,
-            });
+            const searchResult = buildSearchWithRank(query.search, products);
             if (searchResult.where) conditions.push(searchResult.where);
             rank = searchResult.rank;
         }
 
         const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-        let orderBy: any;
-        if (rank) {
-            orderBy = desc(rank);
-        } else {
-            switch (query.sort) {
-                case 'newest': orderBy = desc(products.createdAt); break;
-                case 'oldest': orderBy = asc(products.createdAt); break;
-                case 'price_asc': orderBy = asc(products.price); break;
-                case 'price_desc': orderBy = desc(products.price); break;
-                case 'stock_asc': orderBy = asc(products.totalShowStock); break;
-                case 'stock_desc': orderBy = desc(products.totalShowStock); break;
-                case 'discount_desc': orderBy = desc(products.discountPercent); break;
-                case 'rating': orderBy = desc(products.rating); break;
-                default: orderBy = desc(products.createdAt);
-            }
-        }
 
         const selectFields = {
             id: products.id,
@@ -194,7 +176,7 @@ export class ProductService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(orderBy, products.id),
+                .orderBy(...catalogOrder(products, query.sort, rank)),
             db.select({ count: sql<number>`count(*)` })
                 .from(products)
                 .where(where),
@@ -214,7 +196,7 @@ export class ProductService {
         return {
             success: true,
             data: dataWithVariants,
-            meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+            meta: { ...await searchMeta(query.search, 'products', page, total, data.map(row => row.id)), total, page, limit, totalPages: Math.ceil(total / limit) },
         };
     }
 
