@@ -1,20 +1,13 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  boolean,
-  timestamp,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, text, integer, boolean, pgEnum } from 'drizzle-orm/pg-core';
 import { courses } from './course.js';
 import { chapters } from './chapter.js';
 
 export const contentTypeEnum = pgEnum('content_type', ['video', 'text']);
 
 export const sessions = pgTable('sessions', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   courseId: uuid('course_id')
     .notNull()
     .references(() => courses.id, { onDelete: 'cascade' }),
@@ -26,10 +19,9 @@ export const sessions = pgTable('sessions', {
   videoUrl: varchar('video_url', { length: 500 }),
   duration: integer('duration'),
   sessionOrder: integer('session_order').notNull(),
-  isFree: boolean('is_free').default(false),
-  isPublished: boolean('is_published').default(false),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  isFree: boolean('is_free').default(false).notNull(),
+  isPublished: boolean('is_published').default(false).notNull(),
+  ...timestamps(),
 }, (t) => ({
   courseIdx: t.courseId,
   chapterIdx: t.chapterId,

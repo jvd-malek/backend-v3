@@ -1,10 +1,12 @@
-import { pgTable, uuid, timestamp } from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { createdAt } from '../shared/timestamps.js';
+import { pgTable, uuid } from 'drizzle-orm/pg-core';
 import { coupons } from './coupon.js';
 import { users } from './user.js';
 import { orders } from './order.js';
 
 export const couponUsages = pgTable('coupon_usages', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   couponId: uuid('coupon_id')
     .notNull()
     .references(() => coupons.id, { onDelete: 'cascade' }),
@@ -14,5 +16,5 @@ export const couponUsages = pgTable('coupon_usages', {
   orderId: uuid('order_id')
     .notNull()
     .references(() => orders.id, { onDelete: 'cascade' }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
+  createdAt: createdAt(),
 });

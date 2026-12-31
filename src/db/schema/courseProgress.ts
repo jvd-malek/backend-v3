@@ -1,25 +1,20 @@
-import {
-  pgTable,
-  uuid,
-  boolean,
-  timestamp,
-  unique
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps, instant } from '../shared/timestamps.js';
+import { pgTable, uuid, boolean, unique } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 import { sessions } from './session.js';
 
 export const courseProgress = pgTable('course_progress', {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: primaryId(),
     userId: uuid('user_id')
         .notNull()
         .references(() => users.id, { onDelete: 'cascade' }),
     sessionId: uuid('session_id')
         .notNull()
         .references(() => sessions.id, { onDelete: 'cascade' }),
-    isCompleted: boolean('is_completed').default(false),
-    completedAt: timestamp('completed_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+    isCompleted: boolean('is_completed').default(false).notNull(),
+    completedAt: instant('completed_at'),
+    ...timestamps(),
 }, (t) => ({
     userIdIdx: t.userId,
     sessionIdx: t.sessionId,

@@ -1,14 +1,16 @@
-import { pgTable, uuid, timestamp } from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { instant } from '../shared/timestamps.js';
+import { pgTable, uuid } from 'drizzle-orm/pg-core';
 import { notifications } from './notification.js';
 import { users } from './user.js';
 
 export const notificationReads = pgTable('notification_reads', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   notificationId: uuid('notification_id')
     .notNull()
     .references(() => notifications.id, { onDelete: 'cascade' }),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  readAt: timestamp('read_at').defaultNow().notNull(),
+  readAt: instant('read_at').defaultNow().notNull(),
 });

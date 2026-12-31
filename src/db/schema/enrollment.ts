@@ -1,4 +1,7 @@
-import { pgTable, uuid, integer, timestamp, pgEnum , unique} from 'drizzle-orm/pg-core';
+import { primaryId, money } from '../shared/columns.js';
+import { moneyCheck } from '../shared/constraints.js';
+import { instant } from '../shared/timestamps.js';
+import { pgTable, uuid, pgEnum, unique } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 import { courses } from './course.js';
 import { orders } from './order.js';
@@ -16,7 +19,7 @@ export const enrollmentStatusEnum = pgEnum('enrollment_status', [
 ]);
 
 export const enrollments = pgTable('enrollments', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
@@ -25,10 +28,11 @@ export const enrollments = pgTable('enrollments', {
     .references(() => courses.id, { onDelete: 'cascade' }),
   orderId: uuid('order_id')
     .references(() => orders.id, { onDelete: 'set null' }), // ← اضافه شد
-  paidPrice: integer('paid_price').notNull().default(0),
+  paidPrice: money('paid_price').notNull().default(0),
   source: enrollmentSourceEnum('source').notNull().default('purchase'),
   status: enrollmentStatusEnum('status').notNull().default('confirmed'), // ← اضافه شد
-  enrolledAt: timestamp('enrolled_at').defaultNow().notNull(),
+  enrolledAt: instant('enrolled_at').defaultNow().notNull(),
 }, (t) => ({
+  paidPriceCheck: moneyCheck('chk_enrollments_paid_price', t.paidPrice),
   uq: unique('uq_enrollment_user_course').on(t.userId, t.courseId),
 }));

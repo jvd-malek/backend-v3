@@ -1,15 +1,10 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  timestamp,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, text, integer } from 'drizzle-orm/pg-core';
 import { articles } from './article.js';
 
 export const articleSections = pgTable('article_sections', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   articleId: uuid('article_id')
     .notNull()
     .references(() => articles.id, { onDelete: 'cascade' }),
@@ -17,6 +12,5 @@ export const articleSections = pgTable('article_sections', {
   content: text('content').notNull(),
   imageUrl: varchar('image_url', { length: 500 }),
   order: integer('order').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 });

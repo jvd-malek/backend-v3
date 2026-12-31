@@ -1,12 +1,7 @@
-import {
-  pgTable,
-  uuid,
-  integer,
-  varchar,
-  text,
-  timestamp,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
+import { primaryId, money } from '../shared/columns.js';
+import { moneyCheck } from '../shared/constraints.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, integer, varchar, text, pgEnum } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 
 export const orderStatusEnum = pgEnum('order_status', [
@@ -41,16 +36,16 @@ export const shippingMethodEnum = pgEnum('shipping_method', [
 ]);
 
 export const orders = pgTable('orders', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
 
   status: orderStatusEnum('status').notNull().default('pending'),
-  totalPrice: integer('total_price').notNull(),
-  discountAmount: integer('discount_amount').default(0),
-  couponDiscount: integer('coupon_discount').default(0),
-  finalPrice: integer('final_price').notNull(),
+  totalPrice: money('total_price').notNull(),
+  discountAmount: money('discount_amount').default(0).notNull(),
+  couponDiscount: money('coupon_discount').default(0).notNull(),
+  finalPrice: money('final_price').notNull(),
 
   paymentMethod: paymentMethodEnum('payment_method').notNull(),
   paymentStatus: paymentStatusEnum('payment_status').default('pending'),
@@ -62,7 +57,7 @@ export const orders = pgTable('orders', {
   torobpayTransactionId: varchar('torobpay_transaction_id', { length: 255 }),
 
   shippingMethod: shippingMethodEnum('shipping_method'),
-  shippingCost: integer('shipping_cost').default(0),
+  shippingCost: money('shipping_cost').default(0).notNull(),
   weight: integer('weight'),
 
   couponId: uuid('coupon_id'),
@@ -72,9 +67,13 @@ export const orders = pgTable('orders', {
   city: varchar('city', { length: 100 }),
   province: varchar('province', { length: 100 }),
 
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 }, (t) => ({
+  totalPriceCheck: moneyCheck('chk_orders_total_price', t.totalPrice),
+  discountAmountCheck: moneyCheck('chk_orders_discount_amount', t.discountAmount),
+  couponDiscountCheck: moneyCheck('chk_orders_coupon_discount', t.couponDiscount),
+  finalPriceCheck: moneyCheck('chk_orders_final_price', t.finalPrice),
+  shippingCostCheck: moneyCheck('chk_orders_shipping_cost', t.shippingCost),
   userIdIdx: t.userId,
   statusIdx: t.status,
   authorityIdx: t.authority,

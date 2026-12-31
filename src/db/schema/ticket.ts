@@ -1,10 +1,6 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  timestamp,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, pgEnum } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 
 export const ticketStatusEnum = pgEnum('ticket_status', [
@@ -20,13 +16,12 @@ export const ticketPriorityEnum = pgEnum('ticket_priority', [
 ]);
 
 export const tickets = pgTable('tickets', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   subject: varchar('subject', { length: 255 }).notNull(),
   status: ticketStatusEnum('status').notNull().default('open'),
   priority: ticketPriorityEnum('priority').notNull().default('medium'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 });

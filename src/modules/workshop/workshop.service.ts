@@ -59,7 +59,7 @@ export interface UpdateWorkshopData {
   isPublished?: boolean;
   categoryId?: string;
   instructorId?: string;
-  discountPercent?: number | null;
+  discountPercent?: number;
   discountExpiresAt?: Date | null;
   styleId?: string | null;
 }
@@ -497,7 +497,7 @@ export class WorkshopService {
         requirements: data.requirements || null,
         instructorId: data.instructorId,
         categoryId: data.categoryId,
-        discountPercent: data.discountPercent || null,
+        discountPercent: data.discountPercent ?? 0,
         discountExpiresAt: data.discountExpiresAt || null,
         styleId: data.styleId || null,
         isPublished: data.isPublished || false,

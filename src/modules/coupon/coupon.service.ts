@@ -1,3 +1,4 @@
+import { discountInToman } from '../../shared/money.js';
 import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { coupons, couponUsages, users, orders } from '../../db/schema/index.js';
@@ -243,7 +244,7 @@ export class CouponService {
         discountValue: number
     ): number {
         if (discountType === 'percent') {
-            return Math.round(originalPrice - (originalPrice * discountValue / 100));
+            return originalPrice - discountInToman(originalPrice, discountValue);
         } else {
             return Math.max(0, originalPrice - discountValue);
         }

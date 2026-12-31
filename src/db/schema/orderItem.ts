@@ -1,10 +1,7 @@
-import {
-  pgTable,
-  uuid,
-  integer,
-  timestamp,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
+import { primaryId, money } from '../shared/columns.js';
+import { minimumCheck, moneyCheck } from '../shared/constraints.js';
+import { createdAt } from '../shared/timestamps.js';
+import { pgTable, uuid, integer, pgEnum } from 'drizzle-orm/pg-core';
 import { orders } from './order.js';
 
 export const orderItemTargetTypeEnum = pgEnum('order_item_target_type', [
@@ -15,15 +12,19 @@ export const orderItemTargetTypeEnum = pgEnum('order_item_target_type', [
 ]);
 
 export const orderItems = pgTable('order_items', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   orderId: uuid('order_id')
     .notNull()
     .references(() => orders.id, { onDelete: 'cascade' }),
   targetType: orderItemTargetTypeEnum('target_type').notNull(),
   targetId: uuid('target_id').notNull(),
   variantOptions: uuid('variant_options').array().default([]),
-  quantity: integer('quantity').default(1),
-  unitPrice: integer('unit_price').notNull(),
-  discountAmount: integer('discount_amount').default(0),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+  quantity: integer('quantity').default(1).notNull(),
+  unitPrice: money('unit_price').notNull(),
+  discountAmount: money('discount_amount').default(0).notNull(),
+  createdAt: createdAt(),
+}, (t) => ({
+  quantityCheck: minimumCheck('chk_order_items_quantity', t.quantity, 1),
+  unitPriceCheck: moneyCheck('chk_order_items_unit_price', t.unitPrice),
+  discountAmountCheck: moneyCheck('chk_order_items_discount_amount', t.discountAmount),
+}));

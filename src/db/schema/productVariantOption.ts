@@ -1,25 +1,23 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  integer,
-  timestamp,
-  index,
-} from 'drizzle-orm/pg-core';
+import { primaryId, money, counter } from '../shared/columns.js';
+import { minimumCheck, moneyCheck } from '../shared/constraints.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, integer, index } from 'drizzle-orm/pg-core';
 import { productVariants } from './productVariant.js';
 
 export const productVariantOptions = pgTable('product_variant_options', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   variantId: uuid('variant_id')
     .notNull()
     .references(() => productVariants.id, { onDelete: 'cascade' }),
   value: varchar('value', { length: 100 }).notNull(),
-  priceModifier: integer('price_modifier').default(0),
-  stock: integer('stock').default(0).notNull(),
-  showStock: integer('show_stock').default(0).notNull(),
-  order: integer('order').default(0),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  priceModifier: money('price_modifier').default(0).notNull(),
+  stock: counter('stock'),
+  showStock: counter('show_stock'),
+  order: integer('order').default(0).notNull(),
+  ...timestamps(),
 }, (t) => ({
+  priceModifierCheck: moneyCheck('chk_product_variant_options_price_modifier', t.priceModifier, true),
+  stockCheck: minimumCheck('chk_product_variant_options_stock', t.stock),
+  showStockCheck: minimumCheck('chk_product_variant_options_show_stock', t.showStock),
   variantIdx: index('idx_product_variant_options_variant').on(t.variantId),
 }));

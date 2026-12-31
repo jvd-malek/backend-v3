@@ -1,23 +1,17 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  boolean,
-  timestamp,
-  index,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, boolean, index } from 'drizzle-orm/pg-core';
 import { products } from './product.js';
 
 export const productVariants = pgTable('product_variants', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   productId: uuid('product_id')
     .notNull()
     .references(() => products.id, { onDelete: 'cascade' }),
   name: varchar('name', { length: 100 }).notNull(),
-  isRequired: boolean('is_required').default(false),
+  isRequired: boolean('is_required').default(false).notNull(),
   isDefault: boolean('is_default').default(false).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 }, (t) => ({
   productIdx: index('idx_product_variants_product').on(t.productId),
 }));

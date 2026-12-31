@@ -1,9 +1,6 @@
-import {
-  pgTable,
-  uuid,
-  timestamp,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { createdAt } from '../shared/timestamps.js';
+import { pgTable, uuid, pgEnum } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 
 export const wishlistTargetTypeEnum = pgEnum('wishlist_target_type', [
@@ -14,11 +11,11 @@ export const wishlistTargetTypeEnum = pgEnum('wishlist_target_type', [
 ]);
 
 export const wishlists = pgTable('wishlists', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   targetType: wishlistTargetTypeEnum('target_type').notNull(),
   targetId: uuid('target_id').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
+  createdAt: createdAt(),
 });

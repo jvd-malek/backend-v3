@@ -1,3 +1,4 @@
+import { businessZone } from '../shared/business-time.js';
 import cron from 'node-cron';
 import { db } from '../db/index.js';
 import { notifications, notificationReads } from '../db/schema/index.js';
@@ -48,5 +49,5 @@ async function cleanupOldNotifications() {
 
 // ── هر روز ساعت ۲ بامداد ──
 export function scheduleNotification() {
-  return cron.schedule('0 2 * * *', cleanupOldNotifications);
+  return cron.schedule('0 2 * * *', cleanupOldNotifications, { timezone: businessZone });
 }

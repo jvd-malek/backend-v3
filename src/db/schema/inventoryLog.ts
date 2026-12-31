@@ -1,12 +1,7 @@
-import {
-  pgTable,
-  uuid,
-  integer,
-  varchar,
-  text,
-  timestamp,
-  pgEnum,
-} from 'drizzle-orm/pg-core';
+import { primaryId, money } from '../shared/columns.js';
+import { moneyCheck } from '../shared/constraints.js';
+import { createdAt } from '../shared/timestamps.js';
+import { pgTable, uuid, integer, text, pgEnum } from 'drizzle-orm/pg-core';
 import { products } from './product.js';
 import { users } from './user.js';
 
@@ -18,16 +13,18 @@ export const inventoryLogTypeEnum = pgEnum('inventory_log_type', [
 ]);
 
 export const inventoryLogs = pgTable('inventory_logs', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   productId: uuid('product_id')
     .notNull()
     .references(() => products.id, { onDelete: 'cascade' }),
   type: inventoryLogTypeEnum('type').notNull(),
   quantity: integer('quantity').notNull(),
-  unitPrice: integer('unit_price'),
+  unitPrice: money('unit_price'),
   note: text('note'),
   createdBy: uuid('created_by')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+  createdAt: createdAt(),
+}, (t) => ({
+  unitPriceCheck: moneyCheck('chk_inventory_logs_unit_price', t.unitPrice),
+}));

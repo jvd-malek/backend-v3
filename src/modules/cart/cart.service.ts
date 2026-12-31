@@ -1,3 +1,4 @@
+import { discountInToman } from '../../shared/money.js';
 import { db } from '../../db/index.js';
 import {
   carts,
@@ -118,7 +119,7 @@ export class CartService {
         const originalPrice = basePrice;
         let finalPrice = basePrice;
         if (discountActive && product.discountPercent) {
-          finalPrice = Math.round(basePrice * (1 - product.discountPercent / 100));
+          finalPrice = basePrice - discountInToman(basePrice, product.discountPercent);
         }
 
         return {
@@ -232,7 +233,7 @@ export class CartService {
       (!product.discountExpiresAt || new Date() < product.discountExpiresAt);
 
     const unitPrice = discountActive && product.discountPercent
-      ? Math.round(basePrice * (1 - product.discountPercent / 100))
+      ? basePrice - discountInToman(basePrice, product.discountPercent)
       : basePrice;
 
     // ── پیدا کردن ردیف موجود ──
@@ -364,7 +365,7 @@ export class CartService {
         (!product.discountExpiresAt || new Date() < product.discountExpiresAt);
 
       const unitPrice = discountActive && product.discountPercent
-        ? Math.round(basePrice * (1 - product.discountPercent / 100))
+        ? basePrice - discountInToman(basePrice, product.discountPercent)
         : basePrice;
 
       // ── پیدا کردن ردیف ──

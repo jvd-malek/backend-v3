@@ -66,13 +66,13 @@ export class AdminService {
     // ── درآمد روزانه (فقط سفارشات معتبر) ──
     const revenueByDay = await db
       .select({
-        date: sql<string>`DATE(created_at)`,
+        date: sql<string>`DATE(created_at AT TIME ZONE 'Asia/Tehran')`,
         revenue: sql<number>`sum(final_price)`,
       })
       .from(orders)
       .where(where)   // ← where شامل فیلتر معتبر
-      .groupBy(sql`DATE(created_at)`)
-      .orderBy(sql`DATE(created_at)`);
+      .groupBy(sql`DATE(created_at AT TIME ZONE 'Asia/Tehran')`)
+      .orderBy(sql`DATE(created_at AT TIME ZONE 'Asia/Tehran')`);
 
     // ── روش‌های پرداخت (فقط سفارشات معتبر) ──
     const topPaymentMethods = await db
@@ -154,12 +154,12 @@ export class AdminService {
       .limit(10);
 
     const enrollmentsByDay = await db
-      .select({ date: sql<string>`DATE(enrolled_at)`, count: sql<number>`count(*)` })
+      .select({ date: sql<string>`DATE(enrolled_at AT TIME ZONE 'Asia/Tehran')`, count: sql<number>`count(*)` })
       .from(enrollments)
       .innerJoin(courses, eq(enrollments.courseId, courses.id))
       .where(where)
-      .groupBy(sql`DATE(enrolled_at)`)
-      .orderBy(sql`DATE(enrolled_at)`);
+      .groupBy(sql`DATE(enrolled_at AT TIME ZONE 'Asia/Tehran')`)
+      .orderBy(sql`DATE(enrolled_at AT TIME ZONE 'Asia/Tehran')`);
 
     return {
       success: true,
@@ -208,15 +208,15 @@ export class AdminService {
 
     const logsByDay = await db
       .select({
-        date: sql<string>`DATE(${inventoryLogs.createdAt})`,
+        date: sql<string>`DATE(${inventoryLogs.createdAt} AT TIME ZONE 'Asia/Tehran')`,
         type: inventoryLogs.type,
         quantity: sql<number>`sum(${inventoryLogs.quantity})`,
       })
       .from(inventoryLogs)
       .innerJoin(products, eq(inventoryLogs.productId, products.id))
       .where(where)
-      .groupBy(sql`DATE(${inventoryLogs.createdAt})`, inventoryLogs.type)
-      .orderBy(sql`DATE(${inventoryLogs.createdAt})`);
+      .groupBy(sql`DATE(${inventoryLogs.createdAt} AT TIME ZONE 'Asia/Tehran')`, inventoryLogs.type)
+      .orderBy(sql`DATE(${inventoryLogs.createdAt} AT TIME ZONE 'Asia/Tehran')`);
 
     return {
       success: true,
@@ -248,10 +248,10 @@ export class AdminService {
       .where(and(eq(userSubscriptions.isActive, true), gte(userSubscriptions.endDate, new Date())));
 
     const usersByDay = await db
-      .select({ date: sql<string>`DATE(created_at)`, count: sql<number>`count(*)` })
+      .select({ date: sql<string>`DATE(created_at AT TIME ZONE 'Asia/Tehran')`, count: sql<number>`count(*)` })
       .from(users)
-      .groupBy(sql`DATE(created_at)`)
-      .orderBy(sql`DATE(created_at)`);
+      .groupBy(sql`DATE(created_at AT TIME ZONE 'Asia/Tehran')`)
+      .orderBy(sql`DATE(created_at AT TIME ZONE 'Asia/Tehran')`);
 
     return {
       success: true,

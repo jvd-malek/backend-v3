@@ -1,8 +1,10 @@
-import { pgTable, uuid, varchar, text, timestamp } from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, text } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 
 export const instructorProfiles = pgTable('instructor_profiles', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   userId: uuid('user_id')
     .notNull()
     .unique()
@@ -12,6 +14,5 @@ export const instructorProfiles = pgTable('instructor_profiles', {
   telegram: varchar('telegram', { length: 500 }),
   website: varchar('website', { length: 500 }),
   specialties: text('specialties').array().default([]),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 });

@@ -188,7 +188,7 @@ export class WorkshopController {
         updateData.maxCapacity = fields.maxCapacity ? Number(fields.maxCapacity) : null;
       }
       if (fields.discountPercent !== undefined) {
-        updateData.discountPercent = fields.discountPercent ? Number(fields.discountPercent) : null;
+        updateData.discountPercent = fields.discountPercent ? Number(fields.discountPercent) : 0;
       }
 
       // ── boolean ──

@@ -1,15 +1,7 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  timestamp,
-  pgEnum,
-  unique,
-  doublePrecision,
-  index,
-} from 'drizzle-orm/pg-core';
+import { primaryId, money, counter } from '../shared/columns.js';
+import { minimumCheck, percentCheck, moneyCheck } from '../shared/constraints.js';
+import { timestamps, instant } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, text, integer, pgEnum, unique, doublePrecision, index } from 'drizzle-orm/pg-core';
 import { categories } from './category.js';
 
 export const productConditionEnum = pgEnum('product_condition', [
@@ -27,15 +19,15 @@ export const productStatusEnum = pgEnum('product_status', [
 ]);
 
 export const products = pgTable('products', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   title: varchar('title', { length: 255 }).notNull(),
   slug: varchar('slug', { length: 255 }).notNull(),
   description: text('description').notNull(),
-  price: integer('price').notNull(),
-  discountPercent: integer('discount_percent'),
-  discountExpiresAt: timestamp('discount_expires_at'),
-  totalStock: integer('total_stock').default(0).notNull(),
-  totalShowStock: integer('total_show_stock').default(0).notNull(),
+  price: money('price').notNull(),
+  discountPercent: integer('discount_percent').default(0).notNull(),
+  discountExpiresAt: instant('discount_expires_at'),
+  totalStock: counter('total_stock'),
+  totalShowStock: counter('total_show_stock'),
   thumbnail: varchar('thumbnail', { length: 500 }),
   categoryId: uuid('category_id')
     .notNull()
@@ -43,13 +35,17 @@ export const products = pgTable('products', {
   condition: productConditionEnum('condition').notNull().default('new'),
   status: productStatusEnum('status').notNull().default('active'),
   rating: doublePrecision('rating').default(0),
-  ratingCount: integer('rating_count').default(0),
+  ratingCount: counter('rating_count'),
   videoUrl: varchar('video_url', { length: 500 }),
   videoTitle: varchar('video_title', { length: 255 }),
   videoDescription: text('video_description'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 }, (t) => ({
+  priceCheck: moneyCheck('chk_products_price', t.price),
+  discountPercentCheck: percentCheck('chk_products_discount_percent', t.discountPercent),
+  totalStockCheck: minimumCheck('chk_products_total_stock', t.totalStock),
+  totalShowStockCheck: minimumCheck('chk_products_total_show_stock', t.totalShowStock),
+  ratingCountCheck: minimumCheck('chk_products_rating_count', t.ratingCount),
   uq: unique('uq_products_slug').on(t.slug),
   totalStockIdx: index('idx_products_total_stock').on(t.totalStock),
 }));

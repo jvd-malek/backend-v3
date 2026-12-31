@@ -1,3 +1,4 @@
+import { discountInToman } from '../../shared/money.js';
 import { db } from '../../db/index.js';
 import { enrollments, courses, sessions, courseProgress, users, dailyFreeViews } from '../../db/schema/index.js';
 import { eq, and, sql, inArray } from 'drizzle-orm';
@@ -69,7 +70,7 @@ export class EnrollmentService {
     let paidPrice = course.price;
     if (course.discountPercent && course.discountExpiresAt) {
       if (new Date() < new Date(course.discountExpiresAt)) {
-        paidPrice = Math.round(paidPrice * (1 - course.discountPercent / 100));
+        paidPrice = paidPrice - discountInToman(paidPrice, course.discountPercent);
       }
     }
 

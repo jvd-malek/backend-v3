@@ -1,3 +1,4 @@
+import { discountInToman, isToman, toRial } from '../../shared/money.js';
 import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -62,10 +63,6 @@ interface ResolvedItem {
 export class OrderService {
   private paymentService = new PaymentService();
 
-  private toRial(amountInToman: number): number {
-    return Math.round(amountInToman * 10);
-  }
-
   private async resolveItems(
     userId: string,
     items: OrderItem[]
@@ -99,7 +96,7 @@ export class OrderService {
         let price = course.price ?? 0;
         let discount = 0;
         if (course.discountPercent && course.discountExpiresAt && new Date() < course.discountExpiresAt) {
-          discount = Math.round(price * course.discountPercent / 100);
+          discount = discountInToman(price, course.discountPercent);
           price = price - discount;
         }
 
@@ -147,12 +144,14 @@ export class OrderService {
           return { success: false, error: `Insufficient stock for: ${product.title}` };
         }
 
+        if (!isToman(price) || !isToman(price * item.quantity)) {
+          return { success: false, error: 'Invalid product amount' };
+        }
         if (product.discountPercent && product.discountExpiresAt && new Date() < product.discountExpiresAt) {
-          discount = Math.round(price * product.discountPercent / 100);
-          price = price - discount;
+          discount = discountInToman(price, product.discountPercent);
         }
 
-        totalPrice += price * item.quantity;
+        totalPrice += (price - discount) * item.quantity;
         resolvedItems.push({
           targetType: 'product',
           targetId: item.targetId,
@@ -178,7 +177,7 @@ export class OrderService {
         let price = plan.price ?? 0;
         let discount = 0;
         if (plan.discountPercent) {
-          discount = Math.round(price * plan.discountPercent / 100);
+          discount = discountInToman(price, plan.discountPercent);
           price = price - discount;
         }
 
@@ -303,7 +302,7 @@ export class OrderService {
     let finalPrice = totalPrice;
 
     if (coupon.discountType === 'percent') {
-      discountAmount = Math.round(totalPrice * (coupon.discountValue / 100));
+      discountAmount = discountInToman(totalPrice, coupon.discountValue);
       finalPrice = totalPrice - discountAmount;
     } else {
       discountAmount = Math.min(coupon.discountValue, totalPrice);
@@ -503,7 +502,7 @@ export class OrderService {
     }
 
     // ── ۲. تایید پرداخت ──
-    const verifyParams: any = { amount: this.toRial(order.finalPrice) };
+    const verifyParams: any = { amount: toRial(order.finalPrice) };
 
     if (method === 'zarinpal') {
       verifyParams.authority = params.authority;
@@ -709,6 +708,9 @@ export class OrderService {
     const itemsResult = await this.resolveItems(userId, items);
     if (!itemsResult.success) return itemsResult;
     const { resolvedItems, totalPrice } = itemsResult;
+    if (!isToman(totalPrice) || !Number.isSafeInteger(totalPrice * 10)) {
+      return { success: false, error: 'Invalid order total' };
+    }
 
     // ── ۴. کوپن ──
     let couponDiscount = 0;
@@ -854,7 +856,7 @@ export class OrderService {
       });
 
       const paymentResult = await this.paymentService.createPayment('zarinpal', {
-        amount: this.toRial(finalPrice),
+        amount: toRial(finalPrice),
         mobile: user.phone ?? undefined,
         description: `پرداخت سفارش ${order.id}`,
         userId: userId,
@@ -940,7 +942,7 @@ export class OrderService {
 
       const cartList = [{
         cartId: `CART-${order.id}`,
-        totalAmount: this.toRial(itemsTotal),
+        totalAmount: toRial(itemsTotal),
         taxAmount: 0,
         shippingAmount: 0,
         isTaxIncluded: false,
@@ -949,7 +951,7 @@ export class OrderService {
           id: `${item.targetType}-${item.targetId}`,
           name: item.title || `آیتم ${index + 1}`,
           count: item.quantity || 1,
-          amount: this.toRial((item.unitPrice * item.quantity) - item.discountAmount),
+          amount: toRial((item.unitPrice * item.quantity) - item.discountAmount),
           category: item.targetType,
           commissionType: 0,
         })),
@@ -958,7 +960,7 @@ export class OrderService {
       const transactionId = `ORDER-${order.id}-${Date.now()}`;
 
       const paymentResult = await this.paymentService.createPayment('torobpay', {
-        amount: this.toRial(finalPrice),
+        amount: toRial(finalPrice),
         mobile: user.phone,
         description: `پرداخت سفارش ${order.id}`,
         userId: userId,

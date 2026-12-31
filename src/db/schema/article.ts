@@ -1,20 +1,13 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  boolean,
-  timestamp,
-  unique,
-  doublePrecision,
-} from 'drizzle-orm/pg-core';
+import { primaryId, counter } from '../shared/columns.js';
+import { minimumCheck } from '../shared/constraints.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, varchar, text, integer, boolean, unique, doublePrecision } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 import { categories } from './category.js';
 import { styles } from './style.js';
 
 export const articles = pgTable('articles', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   title: varchar('title', { length: 255 }).notNull(),
   slug: varchar('slug', { length: 255 }).notNull(),
   description: text('description').notNull(),
@@ -25,14 +18,15 @@ export const articles = pgTable('articles', {
     .notNull()
     .references(() => categories.id, { onDelete: 'restrict' }),
   thumbnail: varchar('thumbnail', { length: 500 }),
-  views: integer('views').default(0),
+  views: counter('views'),
   readTime: integer('read_time').notNull(),
-  isPublished: boolean('is_published').default(false),
+  isPublished: boolean('is_published').default(false).notNull(),
   rating: doublePrecision('rating').default(0),
-  ratingCount: integer('rating_count').default(0),
+  ratingCount: counter('rating_count'),
   styleId: uuid('style_id').references(() => styles.id, { onDelete: 'set null' }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 }, (t) => ({
+  viewsCheck: minimumCheck('chk_articles_views', t.views),
+  ratingCountCheck: minimumCheck('chk_articles_rating_count', t.ratingCount),
   uq: unique('uq_articles_slug').on(t.slug),
 }));

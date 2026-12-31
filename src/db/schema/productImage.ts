@@ -1,8 +1,9 @@
+import { primaryId } from '../shared/columns.js';
 import { pgTable, uuid, varchar, integer } from 'drizzle-orm/pg-core';
 import { products } from './product.js';
 
 export const productImages = pgTable('product_images', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   productId: uuid('product_id')
     .notNull()
     .references(() => products.id, { onDelete: 'cascade' }),

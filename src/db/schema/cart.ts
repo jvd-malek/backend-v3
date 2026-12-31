@@ -1,18 +1,14 @@
-import {
-  pgTable,
-  uuid,
-  timestamp,
-  unique,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, uuid, unique } from 'drizzle-orm/pg-core';
 import { users } from './user.js';
 
 export const carts = pgTable('carts', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   userId: uuid('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  ...timestamps(),
 }, (t) => ({
   uq: unique('uq_carts_user').on(t.userId),
 }));

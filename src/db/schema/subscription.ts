@@ -1,21 +1,18 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  boolean,
-  timestamp,
-} from 'drizzle-orm/pg-core';
+import { primaryId, money } from '../shared/columns.js';
+import { percentCheck, moneyCheck } from '../shared/constraints.js';
+import { timestamps } from '../shared/timestamps.js';
+import { pgTable, varchar, text, integer, boolean } from 'drizzle-orm/pg-core';
 
 export const subscriptions = pgTable('subscriptions', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
-  price: integer('price').notNull(),
+  price: money('price').notNull(),
   durationDays: integer('duration_days').notNull(),
-  discountPercent: integer('discount_percent'),
-  isActive: boolean('is_active').default(true),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+  discountPercent: integer('discount_percent').default(0).notNull(),
+  isActive: boolean('is_active').default(true).notNull(),
+  ...timestamps(),
+}, (t) => ({
+  priceCheck: moneyCheck('chk_subscriptions_price', t.price),
+  discountPercentCheck: percentCheck('chk_subscriptions_discount_percent', t.discountPercent),
+}));

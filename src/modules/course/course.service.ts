@@ -1,3 +1,4 @@
+import { businessDate } from '../../shared/business-time.js';
 import { db } from '../../db/index.js';
 import {
     courses,
@@ -68,11 +69,7 @@ export class CourseService {
 
     // ── محاسبه تعداد جلسات دیده شده امروز ──
     private async getTodayWatchedCount(userId: string, courseId: string): Promise<number> {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
+        const today = businessDate();
 
         const [record] = await db
             .select({ count: dailyFreeViews.watchedCount })
@@ -80,8 +77,7 @@ export class CourseService {
             .where(and(
                 eq(dailyFreeViews.userId, userId),
                 eq(dailyFreeViews.courseId, courseId),
-                gte(dailyFreeViews.date, today),
-                lte(dailyFreeViews.date, tomorrow)
+                eq(dailyFreeViews.date, today)
             ))
             .limit(1);
         return Number(record?.count || 0);
@@ -89,8 +85,7 @@ export class CourseService {
 
     // ── افزایش تعداد جلسات دیده شده ──
     private async incrementDailyFreeView(userId: string, courseId: string): Promise<void> {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        const today = businessDate();
 
         await db
             .insert(dailyFreeViews)

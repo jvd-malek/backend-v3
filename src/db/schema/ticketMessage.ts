@@ -1,15 +1,11 @@
-import {
-  pgTable,
-  uuid,
-  text,
-  varchar,
-  timestamp,
-} from 'drizzle-orm/pg-core';
+import { primaryId } from '../shared/columns.js';
+import { createdAt } from '../shared/timestamps.js';
+import { pgTable, uuid, text, varchar } from 'drizzle-orm/pg-core';
 import { tickets } from './ticket.js';
 import { users } from './user.js';
 
 export const ticketMessages = pgTable('ticket_messages', {
-  id: uuid('id').defaultRandom().primaryKey(),
+  id: primaryId(),
   ticketId: uuid('ticket_id')
     .notNull()
     .references(() => tickets.id, { onDelete: 'cascade' }),
@@ -18,5 +14,5 @@ export const ticketMessages = pgTable('ticket_messages', {
     .references(() => users.id, { onDelete: 'cascade' }),
   content: text('content').notNull(),
   attachmentUrl: varchar('attachment_url', { length: 500 }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
+  createdAt: createdAt(),
 });

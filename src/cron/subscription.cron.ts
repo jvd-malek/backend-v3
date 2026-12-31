@@ -1,3 +1,4 @@
+import { businessZone } from '../shared/business-time.js';
 import cron from 'node-cron';
 import { SubscriptionService } from '../modules/subscription/subscription.service.js';
 
@@ -14,5 +15,5 @@ export function scheduleSubscription() {
     } catch (error) {
       console.error('❌ Error checking subscriptions:', error);
     }
-  });
+  }, { timezone: businessZone });
 }

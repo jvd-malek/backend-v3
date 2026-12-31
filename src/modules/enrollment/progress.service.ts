@@ -1,3 +1,4 @@
+import { businessDate } from '../../shared/business-time.js';
 import { db } from '../../db/index.js';
 import {
     courseProgress,
@@ -153,8 +154,7 @@ export class ProgressService {
 
   // ── مصرف سهمیه ──
   private async incrementDailyFreeView(userId: string, courseId: string): Promise<void> {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = businessDate();
 
     await db
       .insert(dailyFreeViews)
