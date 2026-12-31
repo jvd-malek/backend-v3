@@ -1,3 +1,4 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { BannerController } from './banner.controller.js';
 import { BannerService } from './banner.service.js';
@@ -11,7 +12,7 @@ export async function bannerRoutes(fastify: FastifyInstance) {
   // ── عمومی (بدون احراز هویت) ──
   fastify.get(
     '/active',
-    { schema: { tags: ['Banners'] } },
+    { schema: { querystring: listQueries.banner, tags: ['Banners'] } },
     controller.getActive.bind(controller) as any
   );
 
@@ -20,7 +21,7 @@ export async function bannerRoutes(fastify: FastifyInstance) {
 
   fastify.get(
     '/',
-    { preHandler: pre, schema: { tags: ['Banners'] } },
+    { preHandler: pre, schema: { querystring: listQueries.banner, tags: ['Banners'] } },
     controller.list.bind(controller) as any
   );
 

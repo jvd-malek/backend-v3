@@ -122,7 +122,7 @@ export class AssessmentService {
                 .select()
                 .from(assessments)
                 .where(where)
-                .orderBy(desc(assessments.submittedAt))
+                .orderBy(desc(assessments.submittedAt), assessments.id)
                 .limit(limit)
                 .offset(offset),
             db

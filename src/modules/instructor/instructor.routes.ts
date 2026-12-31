@@ -1,3 +1,4 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { InstructorController } from './instructor.controller.js';
 import { InstructorService } from './instructor.service.js';
@@ -7,7 +8,7 @@ export async function instructorRoutes(fastify: FastifyInstance) {
   const controller = new InstructorController(service);
 
   // ── Public Routes ──
-  fastify.get('/', { schema: { tags: ['Instructors'] } }, controller.list.bind(controller) as any);
+  fastify.get('/', { schema: { querystring: listQueries.instructor, tags: ['Instructors'] } }, controller.list.bind(controller) as any);
 
   fastify.get('/:id', { schema: { tags: ['Instructors'] } }, controller.getById.bind(controller) as any);
 

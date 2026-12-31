@@ -85,7 +85,7 @@ export class CommentService {
                 .from(comments)
                 .leftJoin(users, eq(comments.userId, users.id))
                 .where(and(...baseConditions, isNull(comments.parentId)))
-                .orderBy(desc(comments.createdAt))
+                .orderBy(desc(comments.createdAt), comments.id)
                 .limit(limit)
                 .offset(offset),
             db
@@ -175,7 +175,7 @@ export class CommentService {
                 .from(comments)
                 .leftJoin(users, eq(comments.userId, users.id))
                 .where(where)
-                .orderBy(desc(comments.createdAt))
+                .orderBy(desc(comments.createdAt), comments.id)
                 .limit(limit)
                 .offset(offset),
             db.select({ count: sql<number>`count(*)` }).from(comments).where(where),

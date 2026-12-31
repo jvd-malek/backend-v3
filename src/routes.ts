@@ -1,3 +1,4 @@
+import { validateList } from './shared/lists.js';
 import { addressRoutes } from './modules/user/address.js';
 import type { FastifyInstance } from 'fastify';
 import { authRoutes } from './modules/auth/auth.routes.js';
@@ -31,6 +32,7 @@ export async function registerRoutes(app: FastifyInstance) {
   // ── API Routes ──
   await app.register(
     async (api) => {
+      api.addHook('preHandler', validateList);
       await api.register(authRoutes, { prefix: '/auth' });
       await api.register(addressRoutes);
       await api.register(userRoutes, { prefix: '/users' });

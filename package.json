@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test": "npm run build && node scripts/tests.mjs all",
+    "test:unit": "npm run build && node scripts/tests.mjs unit",
+    "test:integration": "npm run build && node scripts/tests.mjs integration",
+    "test:watch": "npm run build && node scripts/tests.mjs watch",
+    "test:coverage": "npm run build && node scripts/tests.mjs coverage",
+
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",

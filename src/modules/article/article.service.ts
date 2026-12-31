@@ -1,3 +1,4 @@
+import { categoryTree } from '../../shared/category-tree.js';
 import { db } from '../../db/index.js';
 import { articles, articleSections, users, categories, instructorProfiles } from '../../db/schema/index.js';
 import { eq, and, sql, desc, asc, type SQL, gte, lte, inArray } from 'drizzle-orm';
@@ -30,25 +31,6 @@ export class ArticleService {
         });
     }
 
-    private async getAllSubCategoryIds(categoryId: string): Promise<string[]> {
-        const ids: string[] = [];
-
-        const collectIds = async (parentId: string) => {
-            const children = await db
-                .select({ id: categories.id })
-                .from(categories)
-                .where(eq(categories.parentId, parentId));
-
-            for (const child of children) {
-                ids.push(child.id);
-                await collectIds(child.id);
-            }
-        };
-
-        await collectIds(categoryId);
-        return ids;
-    }
-
     async list(query: ArticleQuery) {
         const page = query.page || 1;
         const limit = query.limit || 10;
@@ -59,8 +41,7 @@ export class ArticleService {
         ];
 
         if (query.category) {
-            const subCategoryIds = await this.getAllSubCategoryIds(query.category);
-            const allIds = [query.category, ...subCategoryIds];
+            const allIds = await categoryTree(query.category);
             conditions.push(inArray(articles.categoryId, allIds));
         }
         if (query.authorId) conditions.push(eq(articles.authorId, query.authorId));
@@ -146,7 +127,7 @@ export class ArticleService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(orderBy),
+                .orderBy(orderBy, articles.id),
             db.select({ count: sql<number>`count(*)` }).from(articles).where(where),
         ]);
 

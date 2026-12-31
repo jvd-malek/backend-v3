@@ -1,3 +1,4 @@
+import { categoryTree } from '../../shared/category-tree.js';
 import { businessDate } from '../../shared/business-time.js';
 import { db } from '../../db/index.js';
 import {
@@ -213,23 +214,6 @@ export class CourseService {
             remainingFreeSessions: 0,
             canAccessAll: false,
         };
-    }
-
-    // ── دریافت زیردسته‌ها ──
-    private async getAllSubCategoryIds(categoryId: string): Promise<string[]> {
-        const ids: string[] = [];
-        const collectIds = async (parentId: string) => {
-            const children = await db
-                .select({ id: categories.id })
-                .from(categories)
-                .where(eq(categories.parentId, parentId));
-            for (const child of children) {
-                ids.push(child.id);
-                await collectIds(child.id);
-            }
-        };
-        await collectIds(categoryId);
-        return ids;
     }
 
     // ── ارسال نوتیف ──
@@ -485,8 +469,7 @@ export class CourseService {
         ];
 
         if (query.category) {
-            const subCategoryIds = await this.getAllSubCategoryIds(query.category);
-            const allIds = [query.category, ...subCategoryIds];
+            const allIds = await categoryTree(query.category);
             conditions.push(inArray(courses.categoryId, allIds));
         }
         if (query.level) conditions.push(eq(courses.level, query.level as any));
@@ -578,7 +561,7 @@ export class CourseService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(orderBy),
+                .orderBy(orderBy, courses.id),
             db.select({ count: sql<number>`count(*)` }).from(courses).where(where),
         ]);
 

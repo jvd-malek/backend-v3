@@ -1,3 +1,4 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { ArticleController } from './article.controller.js';
 import { ArticleService } from './article.service.js';
@@ -9,7 +10,7 @@ export async function articleRoutes(fastify: FastifyInstance) {
   const controller = new ArticleController(service);
 
   // ── Public ──
-  fastify.get('/', { schema: { tags: ['Articles'] } }, controller.list.bind(controller) as any);
+  fastify.get('/', { schema: { querystring: listQueries.article, tags: ['Articles'] } }, controller.list.bind(controller) as any);
   fastify.get('/slug/:slug', { schema: { tags: ['Articles'] } }, controller.getBySlug.bind(controller) as any);
 
   // ── Protected (ادمین/مدرس) ──

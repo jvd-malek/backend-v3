@@ -1,16 +1,17 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { ProductController } from './product.controller.js';
 import { ProductService } from './product.service.js';
-import { verifyJWT } from '../../middlewares/auth.js';
+import { optionalJWT, verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
 
 export async function productRoutes(fastify: FastifyInstance) {
   const service = new ProductService();
   const controller = new ProductController(service);
 
-  fastify.get('/', { schema: { tags: ['Products'] } }, controller.list.bind(controller) as any);
-  fastify.get('/:id', { schema: { tags: ['Products'] } }, controller.getById.bind(controller) as any);
-  fastify.get('/slug/:slug', { schema: { tags: ['Products'] } }, controller.getBySlug.bind(controller) as any);
+  fastify.get('/', { preHandler: [optionalJWT], schema: { querystring: listQueries.product, tags: ['Products'] } }, controller.list.bind(controller) as any);
+  fastify.get('/:id', { preHandler: [optionalJWT], schema: { tags: ['Products'] } }, controller.getById.bind(controller) as any);
+  fastify.get('/slug/:slug', { preHandler: [optionalJWT], schema: { tags: ['Products'] } }, controller.getBySlug.bind(controller) as any);
 
   fastify.post('/', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.create.bind(controller) as any);
   fastify.patch('/:id', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.update.bind(controller) as any);
@@ -22,7 +23,7 @@ export async function productRoutes(fastify: FastifyInstance) {
   fastify.post('/:id/features', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.addFeature.bind(controller) as any);
   fastify.patch('/:id/features/:featureId', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.updateFeature.bind(controller) as any);
   fastify.delete('/:id/features/:featureId', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.removeFeature.bind(controller) as any);
-  fastify.get('/:id/variants', { schema: { tags: ['Products'] } }, controller.getVariants.bind(controller) as any);
+  fastify.get('/:id/variants', { preHandler: [optionalJWT], schema: { tags: ['Products'] } }, controller.getVariants.bind(controller) as any);
 
   // ── Variants ──
   fastify.post('/:id/variants', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.createVariant.bind(controller) as any);

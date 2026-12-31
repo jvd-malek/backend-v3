@@ -20,17 +20,18 @@ export interface SearchQuery {
 }
 
 export class SearchService {
-  async search(query: SearchQuery) {
+  async search(query: SearchQuery, includeCounts = true) {
     const page = Math.max(1, query.page || 1);
     const limit = Math.min(100, Math.max(1, query.limit || 10));
     const type = query.type || 'all';
     const offset = (page - 1) * limit;
 
+    const totals = { courses: 0, articles: 0, products: 0, workshops: 0 };
     const empty = {
-      courses: [] as any[],
-      articles: [] as any[],
-      products: [] as any[],
-      workshops: [] as any[],
+      courses: [] as unknown[],
+      articles: [] as unknown[],
+      products: [] as unknown[],
+      workshops: [] as unknown[],
     };
 
     if (!query.q || query.q.trim().length === 0) {
@@ -89,19 +90,17 @@ export class SearchService {
           .leftJoin(users, eq(courses.instructorId, users.id))
           .leftJoin(categories, eq(courses.categoryId, categories.id))
           .where(finalWhere)
-          .orderBy(desc(rank))
+          .orderBy(desc(rank), courses.id)
           .limit(limit)
           .offset(offset),
-        db
+        !includeCounts ? [] : db
           .select({ count: sql<number>`count(*)` })
           .from(courses)
           .where(finalWhere),
       ]);
 
       empty.courses = rows;
-      (empty as any).coursesMeta = {
-        total: Number(countResult[0]?.count || 0),
-      };
+      totals.courses = Number(countResult[0]?.count || 0);
     }
 
     // ── ۲. مقالات ──
@@ -143,19 +142,17 @@ export class SearchService {
           .leftJoin(users, eq(articles.authorId, users.id))
           .leftJoin(categories, eq(articles.categoryId, categories.id))
           .where(finalWhere)
-          .orderBy(desc(rank))
+          .orderBy(desc(rank), articles.id)
           .limit(limit)
           .offset(offset),
-        db
+        !includeCounts ? [] : db
           .select({ count: sql<number>`count(*)` })
           .from(articles)
           .where(finalWhere),
       ]);
 
       empty.articles = rows;
-      (empty as any).articlesMeta = {
-        total: Number(countResult[0]?.count || 0),
-      };
+      totals.articles = Number(countResult[0]?.count || 0);
     }
 
     // ── ۳. محصولات ──
@@ -165,7 +162,7 @@ export class SearchService {
         description: products.description,
       });
 
-      const conditions: SQL[] = [];
+      const conditions: SQL[] = [sql`${products.status} <> 'inactive'`];
       if (where) conditions.push(where);
       const finalWhere = and(...conditions);
 
@@ -192,19 +189,17 @@ export class SearchService {
           .from(products)
           .leftJoin(categories, eq(products.categoryId, categories.id))
           .where(finalWhere)
-          .orderBy(desc(rank))
+          .orderBy(desc(rank), products.id)
           .limit(limit)
           .offset(offset),
-        db
+        !includeCounts ? [] : db
           .select({ count: sql<number>`count(*)` })
           .from(products)
           .where(finalWhere),
       ]);
 
       empty.products = rows;
-      (empty as any).productsMeta = {
-        total: Number(countResult[0]?.count || 0),
-      };
+      totals.products = Number(countResult[0]?.count || 0);
     }
 
     // ── ۴. ورکشاپ‌ها ──
@@ -247,44 +242,21 @@ export class SearchService {
           .from(workshops)
           .leftJoin(users, eq(workshops.instructorId, users.id))
           .where(finalWhere)
-          .orderBy(desc(rank))
+          .orderBy(desc(rank), workshops.id)
           .limit(limit)
           .offset(offset),
-        db
+        !includeCounts ? [] : db
           .select({ count: sql<number>`count(*)` })
           .from(workshops)
           .where(finalWhere),
       ]);
 
       empty.workshops = rows;
-      (empty as any).workshopsMeta = {
-        total: Number(countResult[0]?.count || 0),
-      };
+      totals.workshops = Number(countResult[0]?.count || 0);
     }
 
-    // ── meta کلی ──
-    const totals = {
-      courses: (empty as any).coursesMeta?.total || 0,
-      articles: (empty as any).articlesMeta?.total || 0,
-      products: (empty as any).productsMeta?.total || 0,
-      workshops: (empty as any).workshopsMeta?.total || 0,
-    };
-
-    // ── total بر اساس type ──
-    let total = 0;
-    if (type === 'all') {
-      total = totals.courses + totals.articles + totals.products + totals.workshops;
-    } else {
-      total = totals[type as keyof typeof totals] || 0;
-    }
-
-    // ── پاک کردن metaهای داخلی از data ──
-    const data = {
-      courses: empty.courses,
-      articles: empty.articles,
-      products: empty.products,
-      workshops: empty.workshops,
-    };
+    const total = Object.values(totals).reduce((sum, count) => sum + count, 0);
+    const data = empty;
 
     return {
       success: true,
@@ -293,7 +265,7 @@ export class SearchService {
         total,
         page,
         limit,
-        totalPages: Math.ceil(total / limit),
+        totalPages: Math.ceil((type === 'all' ? Math.max(...Object.values(totals)) : total) / limit),
         byType: totals,
       },
     };
@@ -319,7 +291,7 @@ export class SearchService {
             })
             .from(courses)
             .where(eq(courses.isPublished, true))
-            .orderBy(desc(courses.createdAt))
+            .orderBy(desc(courses.createdAt), courses.id)
             .limit(limit),
           db
             .select({
@@ -331,7 +303,7 @@ export class SearchService {
             })
             .from(articles)
             .where(eq(articles.isPublished, true))
-            .orderBy(desc(articles.createdAt))
+            .orderBy(desc(articles.createdAt), articles.id)
             .limit(limit),
           db
             .select({
@@ -343,7 +315,8 @@ export class SearchService {
               _type: sql<string>`'product'`,
             })
             .from(products)
-            .orderBy(desc(products.createdAt))
+            .where(sql`${products.status} <> 'inactive'`)
+            .orderBy(desc(products.createdAt), products.id)
             .limit(limit),
           db
             .select({
@@ -356,7 +329,7 @@ export class SearchService {
             })
             .from(workshops)
             .where(eq(workshops.isPublished, true))
-            .orderBy(desc(workshops.createdAt))
+            .orderBy(desc(workshops.createdAt), workshops.id)
             .limit(limit),
         ]);
 
@@ -377,7 +350,7 @@ export class SearchService {
       type: 'all',
       page: 1,
       limit,
-    });
+    }, false);
 
     return {
       success: true,

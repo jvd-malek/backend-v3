@@ -94,7 +94,7 @@ export class AdminService {
       .where(listWhere)
       .limit(limit)
       .offset(offset)
-      .orderBy(desc(orders.createdAt));
+      .orderBy(desc(orders.createdAt), orders.id);
 
     const totalCount = await db
       .select({ count: sql<number>`count(*)` })

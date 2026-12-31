@@ -14,6 +14,7 @@ export async function userRoutes(fastify: FastifyInstance) {
   fastify.get(
     '/',
     { preHandler: [verifyJWT, isAdmin] as any, schema: { tags: ['Users'], querystring: Type.Object({
+      status: Type.Optional(Type.String({ enum: ['active','suspended'] })),
       role: Type.Optional(Type.String({ enum: ['admin','user'] })),
       search: Type.Optional(Type.String({ maxLength: 255 })),
       page: Type.Optional(Type.String({ pattern: '^[1-9][0-9]{0,6}$' })),

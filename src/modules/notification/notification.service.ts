@@ -50,7 +50,7 @@ export class NotificationService {
       .where(
         or(eq(notifications.userId, userId), isNull(notifications.userId))
       )
-      .orderBy(sql`${notifications.createdAt} desc`)
+      .orderBy(sql`${notifications.createdAt} desc`, notifications.id)
       .limit(limit)
       .offset(offset);
 

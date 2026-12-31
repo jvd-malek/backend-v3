@@ -1,3 +1,4 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { CourseController } from './course.controller.js';
 import { CourseService } from './course.service.js';
@@ -8,7 +9,7 @@ export async function courseRoutes(fastify: FastifyInstance) {
     const courseService = new CourseService();
     const controller = new CourseController(courseService);
 
-    fastify.get('/', { schema: { tags: ['Courses'] } }, controller.list.bind(controller) as any);
+    fastify.get('/', { schema: { querystring: listQueries.course, tags: ['Courses'] } }, controller.list.bind(controller) as any);
     fastify.get('/:id', { schema: { tags: ['Courses'] } }, controller.getById.bind(controller) as any);
     fastify.get('/slug/:slug', { schema: { tags: ['Courses'] } }, controller.getBySlug.bind(controller) as any);
     fastify.post(

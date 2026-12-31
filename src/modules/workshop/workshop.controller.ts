@@ -32,6 +32,7 @@ export class WorkshopController {
     const result = await this.workshopService.list({
       page,
       limit,
+      category: request.query.category,
       sort: request.query.sort,
       status: request.query.status,
       instructorId: request.query.instructorId,

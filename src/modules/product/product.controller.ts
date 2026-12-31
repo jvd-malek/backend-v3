@@ -39,13 +39,13 @@ export class ProductController {
       hasDiscount: request.query.hasDiscount === 'true',
       inStock: request.query.inStock === 'true',
       minRating: request.query.minRating ? Number(request.query.minRating) : undefined,
-    });
+    }, request.user?.role === 'admin');
 
     return reply.send(result);
   }
 
   async getById(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
-    const result = await this.productService.getById(request.params.id);
+    const result = await this.productService.getById(request.params.id, request.user?.role === 'admin');
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -54,7 +54,7 @@ export class ProductController {
     request: FastifyRequest<{ Params: { slug: string } }>,
     reply: FastifyReply
   ) {
-    const result = await this.productService.getBySlug(request.params.slug);
+    const result = await this.productService.getBySlug(request.params.slug, request.user?.role === 'admin');
     if (!result.success) return reply.status(404).send(result);
     return reply.send(result);
   }
@@ -170,7 +170,7 @@ export class ProductController {
     request: FastifyRequest<{ Params: { id: string } }>,
     reply: FastifyReply
   ) {
-    const result = await this.productService.getVariants(request.params.id);
+    const result = await this.productService.getVariants(request.params.id, request.user?.role === 'admin');
     return reply.send(result);
   }
 

@@ -1,3 +1,4 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { CouponController } from './coupon.controller.js';
 import { CouponService } from './coupon.service.js';
@@ -10,7 +11,7 @@ export async function couponRoutes(fastify: FastifyInstance) {
 
     fastify.post('/validate', { preHandler: [verifyJWT], schema: { tags: ['Coupons'] } }, controller.validate.bind(controller) as any);
     fastify.post('/', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Coupons'] } }, controller.create.bind(controller) as any);
-    fastify.get('/', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Coupons'] } }, controller.list.bind(controller) as any);
+    fastify.get('/', { preHandler: [verifyJWT, isAdmin], schema: { querystring: listQueries.coupon, tags: ['Coupons'] } }, controller.list.bind(controller) as any);
     fastify.patch('/:id', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Coupons'] } }, controller.update.bind(controller) as any);
     fastify.delete('/:id', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Coupons'] } }, controller.remove.bind(controller) as any);
 }

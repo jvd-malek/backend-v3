@@ -1,3 +1,4 @@
+import { categoryTree } from '../../shared/category-tree.js';
 import { db } from '../../db/index.js';
 import {
     products,
@@ -76,22 +77,6 @@ interface CreateProductData {
 
 export class ProductService {
 
-    private async getAllSubCategoryIds(categoryId: string): Promise<string[]> {
-        const ids: string[] = [];
-        const collectIds = async (parentId: string) => {
-            const children = await db
-                .select({ id: categories.id })
-                .from(categories)
-                .where(eq(categories.parentId, parentId));
-            for (const child of children) {
-                ids.push(child.id);
-                await collectIds(child.id);
-            }
-        };
-        await collectIds(categoryId);
-        return ids;
-    }
-
     // ── محاسبه totalStock و totalShowStock از options ──
     private async recalcTotalStock(productId: string) {
         const result = await db
@@ -128,16 +113,16 @@ export class ProductService {
     // ──────────────────────────────────────────────
     // LIST
     // ──────────────────────────────────────────────
-    async list(query: ProductQuery) {
+    async list(query: ProductQuery, admin = false) {
         const page = query.page || 1;
         const limit = query.limit || 10;
         const offset = (page - 1) * limit;
 
         const conditions: SQL[] = [];
+        if (!admin) conditions.push(sql`${products.status} <> 'inactive'`);
 
         if (query.category) {
-            const subCategoryIds = await this.getAllSubCategoryIds(query.category);
-            const allIds = [query.category, ...subCategoryIds];
+            const allIds = await categoryTree(query.category);
             conditions.push(inArray(products.categoryId, allIds));
         }
         if (query.condition) conditions.push(eq(products.condition, query.condition as any));
@@ -189,7 +174,7 @@ export class ProductService {
             price: products.price,
             discountPercent: products.discountPercent,
             discountExpiresAt: products.discountExpiresAt,
-            totalStock: products.totalStock,
+            ...(admin ? { totalStock: products.totalStock } : {}),
             totalShowStock: products.totalShowStock,
             thumbnail: products.thumbnail,
             condition: products.condition,
@@ -209,7 +194,7 @@ export class ProductService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(orderBy),
+                .orderBy(orderBy, products.id),
             db.select({ count: sql<number>`count(*)` })
                 .from(products)
                 .where(where),
@@ -217,49 +202,7 @@ export class ProductService {
 
         const total = Number(countResult[0]?.count || 0);
 
-        // ── 🆕 گرفتن variants برای محصولات این صفحه ──
-        const productIds = data.map(p => p.id);
-
-        let variantsByProduct: Record<string, any[]> = {};
-
-        if (productIds.length > 0) {
-            // ── همه variants محصولات این صفحه ──
-            const allVariants = await db
-                .select()
-                .from(productVariants)
-                .where(inArray(productVariants.productId, productIds))
-                .orderBy(desc(productVariants.isDefault), productVariants.createdAt);
-
-            const variantIds = allVariants.map(v => v.id);
-
-            // ── همه options این variants ──
-            const allOptions = variantIds.length > 0
-                ? await db
-                    .select()
-                    .from(productVariantOptions)
-                    .where(inArray(productVariantOptions.variantId, variantIds))
-                    .orderBy(productVariantOptions.order)
-                : [];
-
-            // ── group options by variantId ──
-            const optionsByVariant: Record<string, any[]> = {};
-            for (const opt of allOptions) {
-                if (!optionsByVariant[opt.variantId]) optionsByVariant[opt.variantId] = [];
-                optionsByVariant[opt.variantId].push(opt);
-            }
-
-            // ── attach options به هر variant ──
-            const variantsWithOptions = allVariants.map(v => ({
-                ...v,
-                options: optionsByVariant[v.id] || [],
-            }));
-
-            // ── group variants by productId ──
-            for (const v of variantsWithOptions) {
-                if (!variantsByProduct[v.productId]) variantsByProduct[v.productId] = [];
-                variantsByProduct[v.productId].push(v);
-            }
-        }
+        const variantsByProduct = await this.variantsFor(data.map(p => p.id), admin);
 
         // ── attach variants به هر محصول ──
         const dataWithVariants = data.map(p => ({
@@ -278,62 +221,54 @@ export class ProductService {
     // ──────────────────────────────────────────────
     // GET BY ID
     // ──────────────────────────────────────────────
-    async getById(id: string) {
-        const [product] = await db
-            .select()
-            .from(products)
-            .where(eq(products.id, id))
-            .limit(1);
+    private async variantsFor(ids: string[], admin: boolean) {
+        type Option = Omit<typeof productVariantOptions.$inferSelect, 'stock'> & { stock?: number };
+        type Variant = typeof productVariants.$inferSelect & { options: Option[] };
+        const grouped: Record<string, Variant[]> = {};
+        if (!ids.length) return grouped;
+        const variants = await db.select().from(productVariants)
+            .where(inArray(productVariants.productId, ids))
+            .orderBy(desc(productVariants.isDefault), productVariants.createdAt, productVariants.id);
+        if (!variants.length) return grouped;
+        const options = await db.select().from(productVariantOptions)
+            .where(inArray(productVariantOptions.variantId, variants.map(v => v.id)))
+            .orderBy(productVariantOptions.order, productVariantOptions.id);
+        const byVariant: Record<string, Option[]> = {};
+        for (const option of options) {
+            const { stock, ...visible } = option;
+            (byVariant[option.variantId] ??= []).push(admin ? option : visible);
+        }
+        for (const variant of variants) {
+            (grouped[variant.productId] ??= []).push({ ...variant, options: byVariant[variant.id] ?? [] });
+        }
+        return grouped;
+    }
 
-        if (!product) return { success: false, error: 'Product not found' };
+    async getById(id: string, admin = false) {
+        return this.detail(eq(products.id, id), admin);
+    }
 
+    async getBySlug(slug: string, admin = false) {
+        return this.detail(eq(products.slug, slug), admin);
+    }
+
+    private async detail(condition: SQL, admin: boolean) {
+        const [product] = await db.select().from(products).where(condition).limit(1);
+        if (!product || (!admin && product.status === 'inactive')) {
+            return { success: false, error: 'Product not found' };
+        }
+        const { id, totalStock, ...visible } = product;
         const [images, features, variants] = await Promise.all([
-            db.select().from(productImages)
-                .where(eq(productImages.productId, id))
-                .orderBy(productImages.order),
-            db.select().from(productFeatures)
-                .where(eq(productFeatures.productId, id))
-                .orderBy(productFeatures.order),
-            db.select().from(productVariants)
-                .where(eq(productVariants.productId, id))
-                .orderBy(desc(productVariants.isDefault), productVariants.createdAt),
+            db.select().from(productImages).where(eq(productImages.productId, id))
+                .orderBy(productImages.order, productImages.id),
+            db.select().from(productFeatures).where(eq(productFeatures.productId, id))
+                .orderBy(productFeatures.order, productFeatures.id),
+            this.variantsFor([id], admin),
         ]);
-
-        const variantsWithOptions = await Promise.all(
-            variants.map(async (variant) => {
-                const options = await db
-                    .select()
-                    .from(productVariantOptions)
-                    .where(eq(productVariantOptions.variantId, variant.id))
-                    .orderBy(productVariantOptions.order);
-                return { ...variant, options };
-            })
-        );
-
-        return {
-            success: true,
-            data: { ...product, images, features, variants: variantsWithOptions },
-        };
+        return { success: true, data: { id, ...visible, ...(admin ? { totalStock } : {}),
+            images, features, variants: variants[id] ?? [] } };
     }
 
-    // ──────────────────────────────────────────────
-    // GET BY SLUG
-    // ──────────────────────────────────────────────
-    async getBySlug(slug: string) {
-        const [product] = await db
-            .select()
-            .from(products)
-            .where(eq(products.slug, slug))
-            .limit(1);
-
-        if (!product) return { success: false, error: 'Product not found' };
-
-        return this.getById(product.id);
-    }
-
-    // ──────────────────────────────────────────────
-    // CREATE
-    // ──────────────────────────────────────────────
     async create(data: CreateProductData, variants?: VariantInput[]) {
         // ── اعتبارسنجی: حداقل یک variant ──
         if (!variants || variants.length === 0) {
@@ -391,7 +326,7 @@ export class ProductService {
             await this.recalcTotalStock(result.id);
 
             // ── برگرداندن محصول کامل ──
-            return this.getById(result.id);
+            return this.getById(result.id, true);
         } catch (error: any) {
             return { success: false, error: error.message || 'خطا در ایجاد محصول' };
         }
@@ -621,32 +556,13 @@ export class ProductService {
     // GET VARIANTS
     // ──────────────────────────────────────────────
 
-    async getVariants(productId: string) {
-        const [product] = await db
-            .select()
-            .from(products)
-            .where(eq(products.id, productId))
-            .limit(1);
-
-        if (!product) return { success: false, error: 'Product not found' };
-
-        const variants = await db
-            .select()
-            .from(productVariants)
-            .where(eq(productVariants.productId, productId))
-            .orderBy(desc(productVariants.isDefault), productVariants.createdAt);
-
-        const variantsWithOptions = await Promise.all(
-            variants.map(async (variant) => {
-                const options = await db
-                    .select()
-                    .from(productVariantOptions)
-                    .where(eq(productVariantOptions.variantId, variant.id))
-                    .orderBy(productVariantOptions.order);
-                return { ...variant, options };
-            })
-        );
-
-        return { success: true, data: variantsWithOptions };
+    async getVariants(productId: string, admin = false) {
+        const [product] = await db.select({ status: products.status }).from(products)
+            .where(eq(products.id, productId)).limit(1);
+        if (!product || (!admin && product.status === 'inactive')) {
+            return { success: false, error: 'Product not found' };
+        }
+        const grouped = await this.variantsFor([productId], admin);
+        return { success: true, data: grouped[productId] ?? [] };
     }
 }

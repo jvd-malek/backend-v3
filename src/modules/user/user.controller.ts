@@ -5,10 +5,10 @@ import { parseMultipartForm } from '../../utils/upload.js';
 export class UserController {
     constructor(private userService: UserService) { }
 
-    async listUsers(request: FastifyRequest<{ Querystring: { role?: string; page?: string; limit?: string; search?: string; } }>, reply: FastifyReply) {
+    async listUsers(request: FastifyRequest<{ Querystring: { status?: string; role?: string; page?: string; limit?: string; search?: string; } }>, reply: FastifyReply) {
         const page = parseInt(request.query.page || '1', 10);
         const limit = parseInt(request.query.limit || '10', 10);
-        const result = await this.userService.listUsers({ role: request.query.role, page, limit, search: request.query.search, });
+        const result = await this.userService.listUsers({ status: request.query.status, role: request.query.role, page, limit, search: request.query.search, });
         return reply.send(result);
     }
 

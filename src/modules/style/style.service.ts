@@ -183,7 +183,7 @@ export class StyleService {
         eq(courses.styleId, styleId),
         eq(courses.isPublished, true)
       ))
-      .orderBy(desc(courses.createdAt));
+      .orderBy(desc(courses.createdAt), courses.id);
 
     if (limit) {
       query.limit(limit);
@@ -226,7 +226,7 @@ export class StyleService {
         eq(articles.styleId, styleId),
         eq(articles.isPublished, true)
       ))
-      .orderBy(desc(articles.createdAt));
+      .orderBy(desc(articles.createdAt), articles.id);
 
     if (limit) {
       query.limit(limit);
@@ -270,7 +270,7 @@ export class StyleService {
         eq(workshops.styleId, styleId),
         eq(workshops.isPublished, true)
       ))
-      .orderBy(desc(workshops.createdAt));
+      .orderBy(desc(workshops.createdAt), workshops.id);
 
     if (limit) {
       query.limit(limit);

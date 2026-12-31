@@ -1,22 +1,24 @@
-import { normalizeEmail } from '../../shared/identity.js';
+import { digits, normalizeEmail } from '../../shared/identity.js';
 import { db } from '../../db/index.js';
 import { users, instructorProfiles } from '../../db/schema/index.js';
 import { eq, isNull, and, sql, or, ilike } from 'drizzle-orm';
 
 export class UserService {
-    async listUsers(query: { role?: string; page: number; limit: number; search?: string; }) {
+    async listUsers(query: { status?: string; role?: string; page: number; limit: number; search?: string; }) {
         const page = query.page || 1;
         const limit = query.limit || 10;
         const offset = (page - 1) * limit;
 
         const conditions: ReturnType<typeof or>[] = [isNull(users.deletedAt)];
+        if (query.status === 'active' || query.status === 'suspended') conditions.push(eq(users.status, query.status));
         if (query.role === 'admin' || query.role === 'user') conditions.push(eq(users.role, query.role));
         if (query.search && query.search.trim()) {
             const term = `%${query.search.trim()}%`;
             conditions.push(
                 or(
                     ilike(users.name, term),
-                    ilike(users.phone, term)
+                    ilike(users.phone, digits(term)),
+                    ilike(users.email, term)
                 )
             );
         }
@@ -37,7 +39,7 @@ export class UserService {
                 .where(where)
                 .limit(limit)
                 .offset(offset)
-                .orderBy(users.createdAt),
+                .orderBy(users.createdAt, users.id),
             db.select({ count: sql<number>`count(*)` }).from(users).where(where),
         ]);
 

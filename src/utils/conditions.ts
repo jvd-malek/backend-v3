@@ -14,7 +14,7 @@ export const buildDiscountCondition = (table: typeof products | typeof courses |
 // ──────────────────────────────────────────────
 
 export const buildInStockCondition = (): SQL => {
-    return sql`${products.totalStock} > 0`;
+    return sql`${products.status} = 'active' AND ${products.totalShowStock} > 0 AND ${products.totalStock} > 0`;
 };
 
 // ──────────────────────────────────────────────

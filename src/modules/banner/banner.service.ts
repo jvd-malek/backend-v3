@@ -41,7 +41,7 @@ export class BannerService {
             .select()
             .from(banners)
             .where(where)
-            .orderBy(asc(banners.order), desc(banners.createdAt))
+            .orderBy(asc(banners.order), desc(banners.createdAt), banners.id)
             .limit(limit)
             .offset(offset);
 
@@ -94,7 +94,7 @@ export class BannerService {
             })
             .from(banners)
             .where(where)
-            .orderBy(asc(banners.order))
+            .orderBy(asc(banners.order), banners.id)
             .limit(limit || 10);
 
         return { success: true, data };

@@ -1046,7 +1046,7 @@ export class OrderService {
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
       .where(where)
-      .orderBy(desc(orders.createdAt))
+      .orderBy(desc(orders.createdAt), orders.id)
       .limit(limit)
       .offset(offset);
 
@@ -1064,16 +1064,17 @@ export class OrderService {
     };
   }
 
-  async myOrders(userId: string, page: number, limit: number) {
+  async myOrders(userId: string, page: number, limit: number, status?: string) {
     const offset = (page - 1) * limit;
     const conditions = [eq(orders.userId, userId)];
+    if (status) conditions.push(eq(orders.status, status as typeof orders.$inferSelect.status));
     const where = and(...conditions);
 
     const data = await db
       .select()
       .from(orders)
       .where(where)
-      .orderBy(desc(orders.createdAt))
+      .orderBy(desc(orders.createdAt), orders.id)
       .limit(limit)
       .offset(offset);
 

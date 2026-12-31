@@ -1,3 +1,4 @@
+import { categoryTree } from '../../shared/category-tree.js';
 import { db } from '../../db/index.js';
 import { workshops, workshopEnrollments, users, categories, instructorProfiles } from '../../db/schema/index.js';
 import { eq, and, desc, gte, lte, sql, asc, type SQL, inArray } from 'drizzle-orm';
@@ -143,25 +144,6 @@ export class WorkshopService {
     }
   }
 
-  private async getAllSubCategoryIds(categoryId: string): Promise<string[]> {
-    const ids: string[] = [];
-
-    const collectIds = async (parentId: string) => {
-      const children = await db
-        .select({ id: categories.id })
-        .from(categories)
-        .where(eq(categories.parentId, parentId));
-
-      for (const child of children) {
-        ids.push(child.id);
-        await collectIds(child.id);
-      }
-    };
-
-    await collectIds(categoryId);
-    return ids;
-  }
-
   // ── لیست کلاس‌ها ──
   async list(query: WorkshopQuery) {
     const page = query.page || 1;
@@ -173,8 +155,7 @@ export class WorkshopService {
     ];
 
     if (query.category) {
-      const subCategoryIds = await this.getAllSubCategoryIds(query.category);
-      const allIds = [query.category, ...subCategoryIds];
+      const allIds = await categoryTree(query.category);
       conditions.push(inArray(workshops.categoryId, allIds));
     }
     if (query.status) conditions.push(eq(workshops.status, query.status as any));
@@ -277,7 +258,7 @@ export class WorkshopService {
         .from(workshops)
         .leftJoin(users, eq(workshops.instructorId, users.id))
         .where(where)
-        .orderBy(orderBy)
+        .orderBy(orderBy, workshops.id)
         .limit(limit)
         .offset(offset),
       db.select({ count: sql<number>`count(*)` })

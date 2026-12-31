@@ -1,3 +1,4 @@
+import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { AssessmentController } from './assessment.controller.js';
 import { AssessmentService } from './assessment.service.js';
@@ -38,7 +39,7 @@ export async function assessmentRoutes(fastify: FastifyInstance) {
 
   fastify.get(
     '/',
-    { preHandler: pre, schema: { tags: ['Assessments'] } },
+    { preHandler: pre, schema: { querystring: listQueries.assessment, tags: ['Assessments'] } },
     controller.list.bind(controller) as any
   );
 

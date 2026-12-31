@@ -118,7 +118,7 @@ export class TicketService {
                 .from(tickets)
                 .leftJoin(users, eq(tickets.userId, users.id))
                 .where(where)
-                .orderBy(desc(tickets.createdAt))
+                .orderBy(desc(tickets.createdAt), tickets.id)
                 .limit(limit)
                 .offset(offset),
             db.select({ count: sql<number>`count(*)` }).from(tickets).where(where),

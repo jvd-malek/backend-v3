@@ -18,14 +18,14 @@ export class OrderController {
 
   async myOrders(
     request: FastifyRequest<{
-      Querystring: { page?: string; limit?: string };
+      Querystring: { page?: string; limit?: string; status?: string };
     }>,
     reply: FastifyReply
   ) {
     const user = request.user;
     const page = parseInt(request.query.page || '1', 10);
     const limit = parseInt(request.query.limit || '10', 10);
-    const result = await this.orderService.myOrders(user.id, page, limit);
+    const result = await this.orderService.myOrders(user.id, page, limit, request.query.status);
     return reply.send(result);
   }
 

@@ -166,7 +166,7 @@ export class InstructorService {
         eq(courses.instructorId, instructorId),
         eq(courses.isPublished, true)
       ))
-      .orderBy(desc(courses.createdAt));
+      .orderBy(desc(courses.createdAt), courses.id);
 
     if (limit) {
       query.limit(limit);
@@ -186,7 +186,7 @@ export class InstructorService {
         eq(workshops.instructorId, instructorId),
         eq(workshops.isPublished, true)
       ))
-      .orderBy(desc(workshops.createdAt));
+      .orderBy(desc(workshops.createdAt), workshops.id);
 
     if (limit) {
       query.limit(limit);
@@ -206,7 +206,7 @@ export class InstructorService {
         eq(articles.authorId, instructorId),
         eq(articles.isPublished, true)
       ))
-      .orderBy(desc(articles.createdAt));
+      .orderBy(desc(articles.createdAt), articles.id);
 
     if (limit) {
       query.limit(limit);

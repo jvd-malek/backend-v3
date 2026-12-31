@@ -342,7 +342,7 @@ export class CouponService {
                 .select()
                 .from(coupons)
                 .where(where)
-                .orderBy(desc(coupons.createdAt))
+                .orderBy(desc(coupons.createdAt), coupons.id)
                 .limit(limit)
                 .offset(offset),
             db
