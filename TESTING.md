@@ -57,3 +57,9 @@ List 4 SQL calls, global product scope 3–3.3 per request. RSS snapshots 120–
 Typecheck, build, Drizzle generation with no diff, fresh migrations and repeat migration, npm start health 200, 15 tests passed on local PostgreSQL 19. Run npm test with TEST_DATABASE_URL. The SKU test covers simple and selectable creation, cross-product IDs, shared discount, price filtering, stock limits, two competing last-unit transactions and concurrent/repeated confirmations with a mocked gateway. The accounts integration test exercises manual checkout with a default SKU. No real gateway or production data was used.
 
 npm run benchmark:search now seeds a default SKU per product. Local filtered list (مرکب آبی, minPrice=1500, inStock=true, first 10, 20 sequential samples) mean / p95 ms at 1k, 10k and 100k products respectively were 9.55 / 14.06, 19.28 / 22.48 and 47.65 / 55.74. Five SQL calls per request including analytics. This synthetic run does not estimate production latency or multi-option distributions.
+
+## 5.3.2.1 — checkout reservations
+
+Run npm test with TEST_DATABASE_URL as above. tests/reservation.integration.test.mjs checks ten concurrent customers competing for the last visible quantity, one active physical checkout per user, HTTP replay, duplicate sweeps, concurrent partial reservations, repeated confirmation, failure and cancellation. The final local PostgreSQL run took 86 ms for the ten competing service calls with mocked gateway and notifications. Exactly one gateway creation succeeded. This is a concurrency check, not a production latency estimate.
+
+All 16 tests passed. Separately verified npm start, GET /api/health and background release on an isolated local database by moving the expiration into the past and checking availability after 6.2 seconds without a second checkout. No real payment was made.

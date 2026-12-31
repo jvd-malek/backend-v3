@@ -78,6 +78,13 @@
       "when": 1798719281551,
       "tag": "0010_simple_sku",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798722848430,
+      "tag": "0011_checkout_reservations",
+      "breakpoints": true
     }
   ]
 }

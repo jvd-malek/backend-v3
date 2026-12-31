@@ -1,3 +1,6 @@
+import { sql } from 'drizzle-orm';
+import { index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { instant } from '../shared/timestamps.js';
 import { primaryId, money } from '../shared/columns.js';
 import { moneyCheck } from '../shared/constraints.js';
 import { timestamps } from '../shared/timestamps.js';
@@ -61,6 +64,9 @@ export const orders = pgTable('orders', {
   weight: integer('weight'),
 
   couponId: uuid('coupon_id'),
+  reservationExpiresAt: instant('reservation_expires_at'),
+  checkoutKey: text('checkout_key'),
+  checkoutUrl: text('checkout_url'),
   notes: text('notes'),
   recipientName: varchar('recipient_name', { length: 255 }),
   recipientPhone: varchar('recipient_phone', { length: 11 }),
@@ -76,6 +82,10 @@ export const orders = pgTable('orders', {
   couponDiscountCheck: moneyCheck('chk_orders_coupon_discount', t.couponDiscount),
   finalPriceCheck: moneyCheck('chk_orders_final_price', t.finalPrice),
   shippingCostCheck: moneyCheck('chk_orders_shipping_cost', t.shippingCost),
+  activeCheckout: uniqueIndex('uq_active_checkout').on(t.userId)
+    .where(sql`${t.status} = 'pending' AND ${t.reservationExpiresAt} IS NOT NULL`),
+  expiration: index('idx_checkout_expiry').on(t.reservationExpiresAt)
+    .where(sql`${t.status} = 'pending' AND ${t.reservationExpiresAt} IS NOT NULL`),
   userIdIdx: t.userId,
   statusIdx: t.status,
   authorityIdx: t.authority,

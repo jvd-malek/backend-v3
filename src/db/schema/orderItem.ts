@@ -1,7 +1,7 @@
 import { primaryId, money } from '../shared/columns.js';
 import { minimumCheck, moneyCheck } from '../shared/constraints.js';
 import { createdAt } from '../shared/timestamps.js';
-import { pgTable, uuid, integer, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, integer, index, pgEnum } from 'drizzle-orm/pg-core';
 import { orders } from './order.js';
 
 export const orderItemTargetTypeEnum = pgEnum('order_item_target_type', [
@@ -26,6 +26,7 @@ export const orderItems = pgTable('order_items', {
   discountAmount: money('discount_amount').default(0).notNull(),
   createdAt: createdAt(),
 }, (t) => ({
+  byOrder: index('idx_items_by_order').on(t.orderId),
   quantityCheck: minimumCheck('chk_order_items_quantity', t.quantity, 1),
   unitPriceCheck: moneyCheck('chk_order_items_unit_price', t.unitPrice),
   discountAmountCheck: moneyCheck('chk_order_items_discount_amount', t.discountAmount),

@@ -15,6 +15,7 @@ export const productVariantOptions = pgTable('product_variant_options', {
   sku: integer('sku').generatedAlwaysAsIdentity(),
   price: money('price').notNull(),
   weightGrams: integer('weight_grams'),
+  reservedStock: counter('reserved_stock'),
   stock: counter('stock'),
   showStock: counter('show_stock'),
   order: integer('order').default(0).notNull(),
@@ -25,6 +26,7 @@ export const productVariantOptions = pgTable('product_variant_options', {
   displayCheck: check('chk_sku_display', sql`${t.showStock} <= ${t.stock}`),
   skuIdx: uniqueIndex('uq_sku_code').on(t.sku),
   valueIdx: uniqueIndex('uq_sku_value').on(t.variantId,t.value),
+  reservationCheck: check('chk_sku_reserved',sql`${t.reservedStock} >= 0 AND ${t.reservedStock} <= ${t.stock} - ${t.showStock}`),
   stockCheck: minimumCheck('chk_product_variant_options_stock', t.stock),
   showStockCheck: minimumCheck('chk_product_variant_options_show_stock', t.showStock),
 }));

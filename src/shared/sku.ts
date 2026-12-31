@@ -36,7 +36,7 @@ export async function sellSku(tx: Tx, productId: string, ids: string[] | null, q
   if (!sku) throw new Error('Invalid SKU');
   const [sold] = await tx.update(options).set({
     stock: sql`${options.stock} - ${quantity}`,
-    showStock: sql`CASE WHEN ${options.stock} = ${quantity} THEN 0
+    showStock: sql`CASE WHEN ${options.stock} = ${quantity} THEN 0 WHEN ${options.reservedStock} > 0 THEN ${options.showStock} - ${quantity}
       ELSE greatest(1, ${options.showStock} - ${quantity}) END`,
     updatedAt: new Date(),
   }).where(and(eq(options.id,sku.id),gte(options.stock,quantity),gte(options.showStock,quantity)))

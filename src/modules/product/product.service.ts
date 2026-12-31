@@ -187,7 +187,7 @@ export class ProductService {
     // GET BY ID
     // ──────────────────────────────────────────────
     private async variantsFor(ids: string[], admin: boolean) {
-        type Option = Omit<typeof productVariantOptions.$inferSelect, 'stock'> & { stock?: number };
+        type Option = Omit<typeof productVariantOptions.$inferSelect, 'stock' | 'reservedStock'> & { stock?: number; reservedStock?: number };
         type Variant = typeof productVariants.$inferSelect & { options: Option[] };
         const grouped: Record<string, Variant[]> = {};
         if (!ids.length) return grouped;
@@ -200,7 +200,7 @@ export class ProductService {
             .orderBy(productVariantOptions.order, productVariantOptions.id);
         const byVariant: Record<string, Option[]> = {};
         for (const option of options) {
-            const { stock, ...visible } = option;
+            const { stock, reservedStock, ...visible } = option;
             (byVariant[option.variantId] ??= []).push(admin ? option : visible);
         }
         for (const variant of variants) {
@@ -285,6 +285,10 @@ export class ProductService {
     // REMOVE
     // ──────────────────────────────────────────────
     async remove(id: string) {
+        const [reserved] = await db.select({id:productVariants.id}).from(productVariants)
+            .innerJoin(productVariantOptions,eq(productVariants.id,productVariantOptions.variantId))
+            .where(and(eq(productVariants.productId,id),gte(productVariantOptions.reservedStock,1))).limit(1);
+        if (reserved) return invalid('Product has active reservations');
         const [deleted] = await db
             .delete(products)
             .where(eq(products.id, id))
@@ -330,6 +334,7 @@ export class ProductService {
             const [old] = await tx.select().from(productVariantOptions).where(eq(productVariantOptions.id,optionId)).for('update');
             if (!old) return invalid('SKU not found');
             const input = {...old,...data};
+            if (old.reservedStock && (data.stock !== undefined || data.showStock !== undefined || data.value !== undefined)) return invalid('SKU has active reservations');
             if (!validSku(input) || 'priceModifier' in data || 'sku' in data) return invalid('Invalid SKU');
             if (input.value.trim() !== old.value) {
                 const [taken] = await tx.select({id:productVariantOptions.id}).from(productVariantOptions)
@@ -344,10 +349,11 @@ export class ProductService {
 
     async removeOption(optionId:string) {
         return db.transaction(async tx=>{
-            const [group] = await tx.select({id:productVariants.id}).from(productVariants)
+            const [group] = await tx.select({id:productVariants.id,reserved:productVariantOptions.reservedStock}).from(productVariants)
                 .innerJoin(productVariantOptions,eq(productVariants.id,productVariantOptions.variantId))
                 .where(eq(productVariantOptions.id,optionId)).for('update',{of:productVariants});
             if (!group) return invalid('SKU not found');
+            if (group.reserved) return invalid('SKU has active reservations');
             const rows = await tx.select({id:productVariantOptions.id}).from(productVariantOptions)
                 .where(eq(productVariantOptions.variantId,group.id)).limit(2);
             if (rows.length<2) return invalid('Cannot remove the last SKU');

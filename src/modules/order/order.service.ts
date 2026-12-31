@@ -1,3 +1,4 @@
+import { activeCheckout, checkoutKey, deadline, expireReservations, reserve, resume, StockConflict } from './reservation.js';
 import {resolveSku,sellSku} from '../../shared/sku.js';
 import { shippingAddress } from '../user/address.js';
 import { discountInToman, isToman, toRial } from '../../shared/money.js';
@@ -314,7 +315,8 @@ export class OrderService {
   }
 
   async fulfillOrder(tx: any, orderId: string, userId: string, couponId: string | null) {
-    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId))
+      .orderBy(orderItems.targetId,orderItems.sku);
 
     for (const item of items) {
       // ── Course ──
@@ -474,6 +476,14 @@ export class OrderService {
     }
 
     if (order.status !== 'pending') return {success:false,error:'Order is no longer pending'};
+    if (order.reservationExpiresAt) {
+      const [live] = await db.select({id:orders.id}).from(orders)
+        .where(and(eq(orders.id,order.id),sql`${orders.reservationExpiresAt}>clock_timestamp()`));
+      if (!live) {
+        await expireReservations();
+        return {success:false,error:'مهلت رزرو پایان یافته است'};
+      }
+    }
     const paymentResult = await this.paymentService.verifyPayment(method, verifyParams);
 
     if (!paymentResult.successful) {
@@ -671,9 +681,21 @@ export class OrderService {
       items = body.items;
     }
 
+    const physicalCheckout = body.paymentMethod !== 'manual' && items.some(i=>i.targetType==='product');
+    const key = physicalCheckout ? checkoutKey(items,{...body}) : null;
+    if (key) {
+      await expireReservations();
+      const existing = await activeCheckout(userId);
+      if (existing) return resume(existing,key);
+    }
+
     // ── ۳. حل آیتم‌ها ──
     const itemsResult = await this.resolveItems(userId, items);
-    if (!itemsResult.success) return itemsResult;
+    if (!itemsResult.success) {
+      const existing = key && await activeCheckout(userId);
+      if (existing && key) return resume(existing,key);
+      return itemsResult;
+    }
     const { resolvedItems, totalPrice } = itemsResult;
     if (!isToman(totalPrice) || !Number.isSafeInteger(totalPrice * 10)) {
       return { success: false, error: 'Invalid order total' };
@@ -784,196 +806,104 @@ export class OrderService {
       return { success: true, data: order, message: 'Order completed' };
     }
 
-    // ── ۸. ZarinPal ──
-    if (body.paymentMethod === 'zarinpal') {
-      const order = await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(orders)
-          .values({
-            userId,
-            status: 'pending',
-            totalPrice,
-            discountAmount,
-            couponDiscount,
-            finalPrice,
-            paymentMethod: 'zarinpal',
-            paymentStatus: 'pending',
-            couponId,
-            ...shippingInfo,
-            notes: body.notes || null,
-          })
-          .returning();
+    const method = body.paymentMethod;
+    if (method !== 'zarinpal' && method !== 'torobpay') return {success:false,error:'Invalid payment method'};
+    if (method === 'torobpay' && !user.phone) return {success:false,error:'شماره موبایل الزامی است'};
 
-        for (const item of resolvedItems) {
-          await tx.insert(orderItems).values({
-            orderId: created.id,
-            targetType: item.targetType as any,
-            targetId: item.targetId,
-            quantity: item.quantity,
-            sku:item.sku, weightGrams:item.weightGrams,
-            unitPrice: item.unitPrice,
-            discountAmount: item.discountAmount,
-            variantOptions: item.variantOptions || [],
-          });
-        }
-
-        return created;
-      });
-
-      const paymentResult = await this.paymentService.createPayment('zarinpal', {
-        amount: toRial(finalPrice),
-        mobile: user.phone ?? undefined,
-        description: `پرداخت سفارش ${order.id}`,
-        userId: userId,
-        orderId: order.id,
-        returnURL: process.env.ZARINPAL_CALLBACK_URL || '',
-      });
-
-      if (!paymentResult.successful) {
-        await db
-          .update(orders)
-          .set({ status: 'cancelled', paymentStatus: 'failed' })
-          .where(eq(orders.id, order.id));
-
-        return {
-          success: false,
-          error: paymentResult.error?.message || 'خطا در ایجاد پرداخت زرین‌پال',
-        };
+    // No network calls inside the stock transaction.
+    const attempt = await db.transaction(async tx => {
+      if (key) {
+        const existing = await activeCheckout(userId,tx);
+        if (existing) return {existing,key};
+        await reserve(tx,resolvedItems);
       }
+      const [created] = await tx.insert(orders).values({
+        userId,status:'pending',totalPrice,discountAmount,couponDiscount,finalPrice,
+        paymentMethod:method,paymentStatus:'pending',couponId,...shippingInfo,
+        checkoutKey:key,reservationExpiresAt:key ? deadline : null,notes:body.notes || null,
+      }).returning();
+      await tx.insert(orderItems).values(resolvedItems.map(item=>({
+        orderId:created.id,targetType:item.targetType as typeof orderItems.$inferInsert.targetType,
+        targetId:item.targetId,quantity:item.quantity,sku:item.sku,weightGrams:item.weightGrams,
+        unitPrice:item.unitPrice,discountAmount:item.discountAmount,variantOptions:item.variantOptions ?? [],
+      })));
+      return {order:created};
+    }).catch((error:unknown)=>{
+      if (error instanceof StockConflict) return {error:error.message};
+      throw error;
+    });
+    if ('error' in attempt) return {success:false,error:attempt.error};
+    if (attempt.existing) return resume(attempt.existing,attempt.key);
+    const order = attempt.order;
+    const transactionId = `ORDER-${order.id}-${Date.now()}`;
+    const pending = and(eq(orders.id,order.id),eq(orders.status,'pending'));
+    let paymentResult;
+    try {
+      if (method === 'zarinpal') {
+        paymentResult = await this.paymentService.createPayment(method,{
+          amount:toRial(finalPrice),mobile:user.phone ?? undefined,description:`پرداخت سفارش ${order.id}`,
+          userId,orderId:order.id,returnURL:process.env.ZARINPAL_CALLBACK_URL || '',
+        });
+      } else {
+        const itemsTotal = resolvedItems.reduce(
+          (sum, item) => sum + (item.unitPrice * item.quantity) - item.discountAmount,
+          0
+        );
 
-      await db
-        .update(orders)
-        .set({ authority: paymentResult.data?.authority || null })
-        .where(eq(orders.id, order.id));
+        const cartList = [{
+          cartId: `CART-${order.id}`,
+          totalAmount: toRial(itemsTotal),
+          taxAmount: 0,
+          shippingAmount: 0,
+          isTaxIncluded: false,
+          isShipmentIncluded: true,
+          cartItems: resolvedItems.map((item, index) => ({
+            id: `${item.targetType}-${item.targetId}`,
+            name: item.title || `آیتم ${index + 1}`,
+            count: item.quantity || 1,
+            amount: toRial((item.unitPrice * item.quantity) - item.discountAmount),
+            category: item.targetType,
+            commissionType: 0,
+          })),
+        }];
 
-      await this.notifyOrderCreated(order);
-      if (couponId && couponCode) {
-        await this.notifyCouponUsage(couponId, userId);
+        paymentResult = await this.paymentService.createPayment('torobpay', {
+          amount: toRial(finalPrice),
+          mobile: user.phone ?? undefined,
+          description: `پرداخت سفارش ${order.id}`,
+          userId: userId,
+          orderId: order.id,
+          returnURL: process.env.TOROBPAY_CALLBACK_URL || '',
+          transactionId: transactionId,
+          customerFullName: user.name,
+          cartList: cartList,
+          address: shippingInfo.address || '',
+          postalCode: shippingInfo.postalCode || '',
+        });
+
       }
-
-      return {
-        success: true,
-        data: { orderId: order.id, paymentURL: paymentResult.data?.paymentUrl },
-        message: 'Redirect to ZarinPal payment',
-      };
+    } catch {
+      paymentResult = undefined;
     }
-
-    // ── ۹. TorobPay ──
-    if (body.paymentMethod === 'torobpay') {
-      if (!user.phone) {
-        return { success: false, error: 'شماره موبایل کاربر برای پرداخت ترب‌پی الزامی است' };
-      }
-
-      const order = await db.transaction(async (tx) => {
-        const [created] = await tx
-          .insert(orders)
-          .values({
-            userId,
-            status: 'pending',
-            totalPrice,
-            discountAmount,
-            couponDiscount,
-            finalPrice,
-            paymentMethod: 'torobpay',
-            paymentStatus: 'pending',
-            couponId,
-            ...shippingInfo,
-            notes: body.notes || null,
-          })
-          .returning();
-
-        for (const item of resolvedItems) {
-          await tx.insert(orderItems).values({
-            orderId: created.id,
-            targetType: item.targetType as any,
-            targetId: item.targetId,
-            quantity: item.quantity,
-            sku:item.sku, weightGrams:item.weightGrams,
-            unitPrice: item.unitPrice,
-            discountAmount: item.discountAmount,
-            variantOptions: item.variantOptions || [],
-          });
-        }
-
-        return created;
-      });
-
-      const itemsTotal = resolvedItems.reduce(
-        (sum, item) => sum + (item.unitPrice * item.quantity) - item.discountAmount,
-        0
-      );
-
-      const cartList = [{
-        cartId: `CART-${order.id}`,
-        totalAmount: toRial(itemsTotal),
-        taxAmount: 0,
-        shippingAmount: 0,
-        isTaxIncluded: false,
-        isShipmentIncluded: true,
-        cartItems: resolvedItems.map((item, index) => ({
-          id: `${item.targetType}-${item.targetId}`,
-          name: item.title || `آیتم ${index + 1}`,
-          count: item.quantity || 1,
-          amount: toRial((item.unitPrice * item.quantity) - item.discountAmount),
-          category: item.targetType,
-          commissionType: 0,
-        })),
-      }];
-
-      const transactionId = `ORDER-${order.id}-${Date.now()}`;
-
-      const paymentResult = await this.paymentService.createPayment('torobpay', {
-        amount: toRial(finalPrice),
-        mobile: user.phone,
-        description: `پرداخت سفارش ${order.id}`,
-        userId: userId,
-        orderId: order.id,
-        returnURL: process.env.TOROBPAY_CALLBACK_URL || '',
-        transactionId: transactionId,
-        customerFullName: user.name,
-        cartList: cartList,
-        address: shippingInfo.address || '',
-        postalCode: shippingInfo.postalCode || '',
-      });
-
-      if (!paymentResult.successful) {
-        await db
-          .update(orders)
-          .set({ status: 'cancelled', paymentStatus: 'failed' })
-          .where(eq(orders.id, order.id));
-
-        return {
-          success: false,
-          error: paymentResult.error?.message || 'خطا در ایجاد پرداخت ترب‌پی',
-        };
-      }
-
-      await db
-        .update(orders)
-        .set({
-          torobpayPaymentToken: paymentResult.data?.paymentToken || null,
-          torobpayTransactionId: transactionId,
-          authority: paymentResult.data?.paymentToken || null,
-          paymentStatus: 'verifying',
-        })
-        .where(eq(orders.id, order.id));
-
-      await this.notifyOrderCreated(order);
-      if (couponId && couponCode) {
-        await this.notifyCouponUsage(couponId, userId);
-      }
-
-      return {
-        success: true,
-        data: { orderId: order.id, paymentURL: paymentResult.data?.paymentUrl },
-        message: 'Redirect to TorobPay payment',
-      };
+    const gateway = paymentResult?.data;
+    const authority = method==='zarinpal' ? gateway?.authority : gateway?.paymentToken;
+    if (!paymentResult?.successful || !gateway?.paymentUrl || !authority) {
+      await db.update(orders).set({status:'cancelled',paymentStatus:'failed'}).where(pending);
+      return {success:false,error:paymentResult?.error?.message || 'خطا در ایجاد پرداخت'};
     }
-
-    return { success: false, error: 'Invalid payment method' };
+    const [ready] = await db.update(orders).set({
+      authority,checkoutUrl:key ? gateway.paymentUrl : null,
+      ...(method==='torobpay' ? {torobpayPaymentToken:authority,torobpayTransactionId:transactionId,
+        paymentStatus:'verifying' as const} : {}),
+    }).where(and(pending,sql`(${orders.reservationExpiresAt} IS NULL OR ${orders.reservationExpiresAt}>clock_timestamp())`))
+      .returning({id:orders.id});
+    if (!ready) return {success:false,error:'مهلت پرداخت پایان یافته است'};
+    await this.notifyOrderCreated(order);
+    if (couponId && couponCode) await this.notifyCouponUsage(couponId,userId);
+    return {success:true,data:{orderId:order.id,paymentURL:gateway.paymentUrl,
+      reservationExpiresAt:order.reservationExpiresAt},message:'Redirect to payment'};
   }
 
-  // ──────────────────────────────────────────────
   // list / myOrders / getById / updateStatus
   // ──────────────────────────────────────────────
 
@@ -988,6 +918,7 @@ export class OrderService {
         id: orders.id,
         userId: orders.userId,
         status: orders.status,
+        reservationExpiresAt: orders.reservationExpiresAt,
         totalPrice: orders.totalPrice,
         discountAmount: orders.discountAmount,
         couponDiscount: orders.couponDiscount,
@@ -1059,7 +990,7 @@ export class OrderService {
 
     return {
       success: true,
-      data,
+      data: data.map(({checkoutKey,checkoutUrl,...visible})=>visible),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
   }
@@ -1070,6 +1001,7 @@ export class OrderService {
         id: orders.id,
         userId: orders.userId,
         status: orders.status,
+        reservationExpiresAt: orders.reservationExpiresAt,
         totalPrice: orders.totalPrice,
         discountAmount: orders.discountAmount,
         couponDiscount: orders.couponDiscount,
@@ -1132,13 +1064,17 @@ export class OrderService {
   async updateStatus(id: string, status: string) {
     const [updated] = await db
       .update(orders)
-      .set({ status: status as any, updatedAt: new Date() })
-      .where(eq(orders.id, id))
+      .set({ status: status as typeof orders.$inferSelect.status, updatedAt: new Date() })
+      .where(and(eq(orders.id, id),sql`(
+        ${orders.reservationExpiresAt} IS NULL OR
+        (${orders.status}='pending' AND ${status}='cancelled') OR
+        (${orders.paymentStatus}='paid' AND ${status}<>'pending'))`))
       .returning();
 
     if (!updated) return { success: false, error: 'Order not found' };
 
     await this.notifyOrderStatusChanged(updated, status);
-    return { success: true, data: updated };
+    const { checkoutKey, checkoutUrl, ...visible } = updated;
+    return { success: true, data: visible };
   }
 }

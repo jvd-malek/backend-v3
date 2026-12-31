@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {eq,sql} from 'drizzle-orm';
+
+test('physical checkout reserves once, releases, expires and sells exactly once',
+  {skip:process.env.TEST_ACCOUNTS!=='1'},async t=>{
+  const url = new URL(process.env.DATABASE_URL);
+  assert.equal(url.hostname,'127.0.0.1');
+  assert.match(url.pathname,/^\/ney_test_[a-f0-9]{32}$/);
+  const {db,closeDatabase}=await import('../dist/db/index.js');
+  t.after(closeDatabase);
+  const {users,orders,categories,productVariantOptions}=await import('../dist/db/schema/index.js');
+  const {ProductService}=await import('../dist/modules/product/product.service.js');
+  const {OrderService}=await import('../dist/modules/order/order.service.js');
+  const {expireReservations}=await import('../dist/modules/order/reservation.js');
+  const service=new OrderService();
+  const catalog=new ProductService();
+  const [category]=await db.insert(categories).values({name:'hold',slug:'hold'}).returning();
+  const people=await db.insert(users).values(Array.from({length:10},(_,i)=>({phone:'0912888000'+i}))).returning();
+  const make=async slug=>(await catalog.create({title:slug,slug,categoryId:category.id,
+    description:'hold',price:12000,stock:5,showStock:2})).data;
+  const a=await make('hold-one'), b=await make('hold-two');
+  const option=a.variants[0].options[0];
+  const state=async()=> {
+    const [row]=await db.select().from(productVariantOptions).where(eq(productVariantOptions.id,option.id));
+    return [row.stock,row.showStock,row.reservedStock];
+  };
+  const line=(p,quantity=2)=>({targetType:'product',targetId:p.id,quantity});
+  const body={items:[line(a)],paymentMethod:'zarinpal',address:'test'};
+  let calls=0;
+  service.notifyOrderCreated=async()=>{};
+  service.notifyOrderStatusChanged=async()=>{};
+  service.paymentService.createPayment=async(method,{orderId})=>{
+    calls++;
+    return {successful:true,data:{authority:orderId,paymentToken:orderId,paymentUrl:'https://example.test/'+orderId}};
+  };
+  service.paymentService.verifyPayment=async()=>({successful:true,data:{refId:'test'}});
+  const start=performance.now();
+  const attempts=await Promise.all(people.map(p=>service.create(p.id,body)));
+  t.diagnostic('10 simultaneous checkouts in '+Math.round(performance.now()-start)+'ms');
+  assert.equal(attempts.filter(r=>r.success).length,1);
+  assert.equal(calls,1);
+  const winner=attempts.findIndex(r=>r.success);
+  const user=people[winner].id, other=people[(winner+1)%people.length].id;
+  const first=attempts[winner].data;
+  assert.ok(Math.abs(+first.reservationExpiresAt-Date.now()-600000)<10000);
+  assert.deepEqual(await state(),[5,0,2]);
+  const publicView=(await catalog.getById(a.id)).data;
+  assert.equal(publicView.totalShowStock,0);
+  assert.equal('reservedStock' in publicView.variants[0].options[0],false);
+  assert.equal((await catalog.updateOption(option.id,{stock:0})).success,false);
+  assert.deepEqual((await service.create(user,body)).data,first);
+  assert.equal((await service.create(user,{...body,items:[line(b)]})).success,false);
+  assert.equal(calls,1);
+  const {buildApp}=await import('../dist/app.js');
+  const app=await buildApp();
+  const token=app.jwt.sign({id:user,phone:people[winner].phone,role:people[winner].role});
+  const headers={authorization:'Bearer '+token};
+  try {
+    const replay=await app.inject({url:'/api/orders/',method:'POST',headers,payload:body});
+    assert.equal(replay.statusCode,201);
+    assert.equal(replay.json().data.paymentURL,first.paymentURL);
+    const list=await app.inject({url:'/api/orders/my',headers});
+    assert.equal(list.statusCode,200);
+    assert.ok(!('checkoutKey' in list.json().data[0]));
+    assert.ok(!('checkoutUrl' in list.json().data[0]));
+  } finally {await app.close();}
+  assert.equal((await service.updateStatus(first.orderId,'paid')).success,false);
+  await db.update(orders).set({reservationExpiresAt:sql`now()-interval '1 second'`}).where(eq(orders.id,first.orderId));
+  await Promise.all([expireReservations(),expireReservations()]);
+  assert.deepEqual(await state(),[5,2,0]);
+  assert.equal((await service.verifyAndFulfill('zarinpal',{authority:first.orderId})).success,false);
+  const same=await Promise.all([service.create(user,body),service.create(user,body)]);
+  assert.equal(calls,2);
+  const second=same.find(r=>r.success).data;
+  await service.updateStatus(second.orderId,'cancelled');
+  assert.deepEqual(await state(),[5,2,0]);
+  const partial={...body,items:[line(a,1)]};
+  const one=await service.create(user,partial);
+  const two=await service.create(other,partial);
+  assert.deepEqual(await state(),[5,0,2]);
+  const pay=()=>service.verifyAndFulfill('zarinpal',{authority:one.data.orderId});
+  await Promise.all([pay(),pay()]);
+  assert.deepEqual(await state(),[4,0,1]);
+  await service.verifyAndFulfill('zarinpal',{authority:two.data.orderId});
+  assert.deepEqual(await state(),[3,1,0]);
+  const failed=await service.create(user,{...partial,paymentMethod:'torobpay'});
+  assert.equal(failed.success,true);
+  service.paymentService.verifyPayment=async()=>({successful:false});
+  assert.equal((await service.verifyAndFulfill('torobpay',{paymentToken:failed.data.orderId})).success,false);
+  assert.deepEqual(await state(),[3,1,0]);
+  service.paymentService.createPayment=async()=>{throw new Error('offline')};
+  assert.equal((await service.create(user,{...partial,paymentMethod:'torobpay'})).success,false);
+  assert.deepEqual(await state(),[3,1,0]);
+});
