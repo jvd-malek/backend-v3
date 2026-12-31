@@ -1,3 +1,4 @@
+import {Type} from '@sinclair/typebox';
 import { listQueries } from '../../shared/lists.js';
 import { FastifyInstance } from 'fastify';
 import { ProductController } from './product.controller.js';
@@ -6,6 +7,13 @@ import { optionalJWT, verifyJWT } from '../../middlewares/auth.js';
 import { isAdmin } from '../../middlewares/isAdmin.js';
 
 export async function productRoutes(fastify: FastifyInstance) {
+  const count = Type.Integer({minimum:0, maximum:2147483647});
+  const skuBody = Type.Object({
+    value:Type.String({minLength:1,maxLength:100}),
+    price:Type.Integer({minimum:0,maximum:Number.MAX_SAFE_INTEGER}),
+    weightGrams:Type.Optional(Type.Union([Type.Integer({minimum:1,maximum:2147483647}),Type.Null()])),
+    stock:Type.Optional(count),showStock:Type.Optional(count),order:Type.Optional(count),
+  },{additionalProperties:false});
   const service = new ProductService();
   const controller = new ProductController(service);
 
@@ -32,7 +40,7 @@ export async function productRoutes(fastify: FastifyInstance) {
   fastify.patch('/variants/:variantId', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.updateVariant.bind(controller) as any);
   fastify.delete('/variants/:variantId', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.removeVariant.bind(controller) as any);
 
-  fastify.post('/variants/:variantId/options', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.createOption.bind(controller) as any);
-  fastify.patch('/variants/options/:optionId', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.updateOption.bind(controller) as any);
+  fastify.post('/variants/:variantId/options', { preHandler: [verifyJWT, isAdmin], schema: { body:skuBody, tags: ['Products'] } }, controller.createOption.bind(controller) as any);
+  fastify.patch('/variants/options/:optionId', { preHandler: [verifyJWT, isAdmin], schema: { body:Type.Partial(skuBody,{minProperties:1,additionalProperties:false}), tags: ['Products'] } }, controller.updateOption.bind(controller) as any);
   fastify.delete('/variants/options/:optionId', { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Products'] } }, controller.removeOption.bind(controller) as any);
 }

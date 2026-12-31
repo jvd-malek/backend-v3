@@ -27,7 +27,7 @@ test('list filters, stock visibility, tied sorts and grouped results', { skip: p
     ...base,slug,price:200,totalStock:8,totalShowStock:i===2?0:1,status:i===3?'inactive':'active',
   }))).returning();
   const [variant] = await db.insert(productVariants).values({productId:items[0].id,name:'color'}).returning();
-  await db.insert(productVariantOptions).values({variantId:variant.id,value:'red',stock:8,showStock:1});
+  await db.insert(productVariantOptions).values({variantId:variant.id,value:'red',price:200,stock:8,showStock:1});
   await db.insert(articles).values({...base,slug:'demo53',authorId:admin.id,isPublished:true,readTime:4});
   await db.insert(workshops).values({...base,title:'Workshop',slug:'work53',instructorId:admin.id,
     isPublished:true,startDate:new Date(),endDate:new Date(Date.now()+3600000)});

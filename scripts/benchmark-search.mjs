@@ -15,7 +15,7 @@ db.$client.options.debug = () => { queries++; };
 async function measure(size, route, concurrency, phrase) {
   const request = async () => {
     const start = performance.now();
-    const res = await app.inject({remoteAddress:"192.0.2."+ (++client),url:route+encodeURIComponent(phrase)});
+    const res = await app.inject({remoteAddress:"192.0.2."+ ((++client % 250 + 1)),url:route+encodeURIComponent(phrase)});
     const elapsed = performance.now()-start;
     assert.equal(res.statusCode,200);
     const { data } = res.json();
@@ -42,6 +42,14 @@ try {
         WHEN i%100=2 THEN 'قلم آبی' WHEN i%10=3 THEN 'کتاب' ELSE 'قلم نی' END) || ' ' || i,
         'bench-'||i,'لوازم خوشنویسی',${cat.id},1000+i,5,1,'active'
         FROM generate_series(${previous+1}::int,${size}::int) i`);
+    await db.execute(sql`WITH inserted AS (
+      INSERT INTO product_variants(product_id,name,is_default)
+      SELECT id,'default',true FROM products WHERE price > ${previous + 1000}
+      RETURNING id,product_id)
+      INSERT INTO product_variant_options(variant_id,value,price,weight_grams,stock,show_stock)
+      SELECT i.id,'default',p.price,50,5,1 FROM inserted i JOIN products p ON p.id=i.product_id`);
+    await db.execute(sql`ANALYZE product_variants`);
+    await db.execute(sql`ANALYZE product_variant_options`);
     previous = size;
     await db.execute(sql`VACUUM ANALYZE products`);
     const {where,rank} = buildSearchWithRank('مرکب آبی',products);
@@ -51,6 +59,7 @@ try {
     await measure(size,'/api/products/?limit=10&search=',1,'مرکب آبی');
     await measure(size,'/api/search/?limit=10&type=products&q=',4,'مرکب آبی');
     await measure(size,'/api/products/?limit=10&search=',1,'کتاب');
+    await measure(size,'/api/products/?limit=10&minPrice=1500&inStock=true&search=',1,'مرکب آبی');
   }
 } finally {
   await app.close();

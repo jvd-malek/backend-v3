@@ -7,7 +7,7 @@ test('accounts, instructor visibility, address ownership and order history',
     assert.match(url.pathname, /^\/ney_test_[a-f0-9]{32}$/);
     const { buildApp } = await import('../dist/app.js');
     const { db, closeDatabase } = await import('../dist/db/index.js');
-    const { users, orders, categories, products, otps } = await import('../dist/db/schema/index.js');
+    const { users, orders, categories, products, productVariants, productVariantOptions, otps } = await import('../dist/db/schema/index.js');
     const { eq } = await import('drizzle-orm');
     const app = await buildApp();
     t.after(async () => { await app.close(); await closeDatabase(); });
@@ -55,6 +55,8 @@ test('accounts, instructor visibility, address ownership and order history',
     const [category] = await db.insert(categories).values({name:'book',slug:'book'}).returning();
     const [product] = await db.insert(products).values({categoryId:category.id, title:'book',slug:'book',
       description:'demo',price:100000,totalStock:5,totalShowStock:5}).returning();
+    const [group] = await db.insert(productVariants).values({productId:product.id,name:'default',isDefault:true}).returning();
+    await db.insert(productVariantOptions).values({variantId:group.id,value:'default',price:100000,stock:5,showStock:5});
     const items = [{targetType:'product',targetId:product.id,quantity:1}];
     await call(root,'POST','orders/',{items,addressId:selected,paymentMethod:'manual'},400);
     await call(root,'POST','admin/orders/manual',{userId:user.id,items,addressId:selected},201);

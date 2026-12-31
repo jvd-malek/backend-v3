@@ -18,6 +18,8 @@ export const orderItems = pgTable('order_items', {
     .references(() => orders.id, { onDelete: 'cascade' }),
   targetType: orderItemTargetTypeEnum('target_type').notNull(),
   targetId: uuid('target_id').notNull(),
+  sku: integer("sku"),
+  weightGrams: integer("weight_grams"),
   variantOptions: uuid('variant_options').array().default([]),
   quantity: integer('quantity').default(1).notNull(),
   unitPrice: money('unit_price').notNull(),

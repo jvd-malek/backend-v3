@@ -1,13 +1,12 @@
+import {resolveSku, cartCatalog} from '../../shared/sku.js';
 import { discountInToman } from '../../shared/money.js';
 import { db } from '../../db/index.js';
 import {
   carts,
   cartItems,
   products,
-  productVariants,
-  productVariantOptions,
 } from '../../db/schema/index.js';
-import { eq, and, sql, inArray } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 
 export class CartService {
 
@@ -55,62 +54,16 @@ export class CartService {
       .where(eq(cartItems.cartId, cart.id))
       .orderBy(cartItems.createdAt);
 
-    const itemsWithDetails = await Promise.all(
-      items.map(async (item) => {
-        if (item.targetType !== 'product') return null;
-
-        const [product] = await db
-          .select()
-          .from(products)
-          .where(eq(products.id, item.targetId))
-          .limit(1);
-
-        if (!product) return null;
-
-        let basePrice = product.price ?? 0;
-        let maxQuantity = product.totalShowStock ?? 0;
-        let selectedOptions: Array<{
-          optionId: string;
-          optionValue: string;
-          variantName: string;
-          priceModifier: number;
-          showStock: number;
-        }> = [];
-
-        if (item.variantOptions?.length) {
-          const options = await db
-            .select({
-              optionId: productVariantOptions.id,
-              optionValue: productVariantOptions.value,
-              priceModifier: productVariantOptions.priceModifier,
-              showStock: productVariantOptions.showStock,
-              variantName: productVariants.name,
-              variantIsDefault: productVariants.isDefault,
-            })
-            .from(productVariantOptions)
-            .innerJoin(
-              productVariants,
-              eq(productVariants.id, productVariantOptions.variantId)
-            )
-            .where(inArray(productVariantOptions.id, item.variantOptions));
-
-          const totalModifier = options.reduce(
-            (sum, opt) => sum + (opt.priceModifier ?? 0),
-            0
-          );
-          basePrice += totalModifier;
-
-          const minStock = Math.min(...options.map((opt) => opt.showStock ?? 0));
-          maxQuantity = minStock;
-
-          selectedOptions = options.map((o) => ({
-            optionId: o.optionId,
-            optionValue: o.optionValue,
-            variantName: o.variantName,
-            priceModifier: o.priceModifier ?? 0,
-            showStock: o.showStock ?? 0,
-          }));
-        }
+    const catalog = await cartCatalog(items.map(item=>item.targetId));
+    const itemsWithDetails = items.map(item => {
+        if (item.targetType !== 'product' || (item.variantOptions?.length ?? 0)>1) return null;
+        const row = catalog.get(item.targetId + ':' + (item.variantOptions?.[0] ?? ''));
+        if (!row) return null;
+        const {product,sku} = row;
+        const basePrice = sku.price;
+        const maxQuantity = sku.showStock;
+        const selectedOptions = [{ optionId:sku.id, optionValue:sku.value, variantName:sku.name,
+          price:sku.price, sku:sku.sku, weightGrams:sku.weightGrams, showStock:sku.showStock }];
 
         const discountActive =
           product.discountPercent &&
@@ -144,8 +97,7 @@ export class CartService {
           // ── جزئیات options ──
           selectedOptions,
         };
-      })
-    );
+      });
 
     const validItems = itemsWithDetails.filter(
       (i): i is NonNullable<typeof i> => i !== null
@@ -192,18 +144,10 @@ export class CartService {
     }
 
     // ── محاسبه maxQuantity ──
-    let maxQuantity = product.totalShowStock ?? 0;
-
-    if (variantOptions?.length) {
-      const options = await db
-        .select()
-        .from(productVariantOptions)
-        .where(inArray(productVariantOptions.id, variantOptions));
-
-      const minStock = Math.min(...options.map((opt) => opt.showStock ?? 0));
-      maxQuantity = minStock;
-    }
-
+    const sku = await resolveSku(product.id,variantOptions);
+    if (!sku || !Number.isSafeInteger(quantity) || quantity < 1) return {success:false,error:'Invalid SKU or quantity'};
+    variantOptions = [sku.id];
+    const maxQuantity = sku.showStock;
     if (quantity > maxQuantity) {
       return {
         success: false,
@@ -213,21 +157,7 @@ export class CartService {
     }
 
     // ── محاسبه unitPrice ──
-    let basePrice = product.price ?? 0;
-
-    if (variantOptions?.length) {
-      const options = await db
-        .select()
-        .from(productVariantOptions)
-        .where(inArray(productVariantOptions.id, variantOptions));
-
-      const totalModifier = options.reduce(
-        (sum, opt) => sum + (opt.priceModifier ?? 0),
-        0
-      );
-      basePrice += totalModifier;
-    }
-
+    const basePrice = sku.price;
     const discountActive =
       product.discountPercent &&
       (!product.discountExpiresAt || new Date() < product.discountExpiresAt);
@@ -335,31 +265,11 @@ export class CartService {
       if (!product || product.status !== 'active') continue;
 
       // ── maxQuantity ──
-      let maxQuantity = product.totalShowStock ?? 0;
-
-      if (item.variantOptions?.length) {
-        const options = await db
-          .select()
-          .from(productVariantOptions)
-          .where(inArray(productVariantOptions.id, item.variantOptions));
-        maxQuantity = Math.min(...options.map((opt) => opt.showStock ?? 0));
-      }
-
-      // ── unitPrice ──
-      let basePrice = product.price ?? 0;
-
-      if (item.variantOptions?.length) {
-        const options = await db
-          .select()
-          .from(productVariantOptions)
-          .where(inArray(productVariantOptions.id, item.variantOptions));
-
-        basePrice += options.reduce(
-          (sum, opt) => sum + (opt.priceModifier ?? 0),
-          0
-        );
-      }
-
+      const sku = await resolveSku(product.id,item.variantOptions);
+      if (!sku || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;
+      item.variantOptions = [sku.id];
+      const maxQuantity = sku.showStock;
+      const basePrice = sku.price;
       const discountActive =
         product.discountPercent &&
         (!product.discountExpiresAt || new Date() < product.discountExpiresAt);
@@ -491,25 +401,9 @@ export class CartService {
     if (!item) return { success: false, error: 'Item not found' };
 
     // ── محاسبه maxQuantity ──
-    let maxQuantity = 0;
-
-    if (item.variantOptions?.length) {
-      const options = await db
-        .select()
-        .from(productVariantOptions)
-        .where(inArray(productVariantOptions.id, item.variantOptions));
-
-      maxQuantity = Math.min(...options.map((opt) => opt.showStock ?? 0));
-    } else {
-      const [product] = await db
-        .select()
-        .from(products)
-        .where(eq(products.id, item.targetId))
-        .limit(1);
-
-      maxQuantity = product?.totalShowStock ?? 0;
-    }
-
+    const sku = await resolveSku(item.targetId,item.variantOptions);
+    if (!sku || !Number.isSafeInteger(quantity) || quantity < 0) return {success:false,error:'Invalid SKU or quantity'};
+    const maxQuantity = sku.showStock;
     if (quantity > maxQuantity) {
       return {
         success: false,

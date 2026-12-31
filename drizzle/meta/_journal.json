@@ -71,6 +71,13 @@
       "when": 1798717302592,
       "tag": "0009_persian_search",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798719281551,
+      "tag": "0010_simple_sku",
+      "breakpoints": true
     }
   ]
 }

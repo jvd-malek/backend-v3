@@ -17,6 +17,7 @@ export const inventoryLogs = pgTable('inventory_logs', {
   productId: uuid('product_id')
     .notNull()
     .references(() => products.id, { onDelete: 'cascade' }),
+  sku: integer('sku'),
   type: inventoryLogTypeEnum('type').notNull(),
   quantity: integer('quantity').notNull(),
   unitPrice: money('unit_price'),

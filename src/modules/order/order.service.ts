@@ -1,3 +1,4 @@
+import {resolveSku,sellSku} from '../../shared/sku.js';
 import { shippingAddress } from '../user/address.js';
 import { discountInToman, isToman, toRial } from '../../shared/money.js';
 import type { SQL } from 'drizzle-orm';
@@ -15,13 +16,11 @@ import {
   userSubscriptions,
   workshops,
   workshopEnrollments,
-  productVariantOptions,
-  productVariants,
   users,
   carts,
   cartItems,
 } from '../../db/schema/index.js';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import type { FastifyJWT } from '@fastify/jwt';
 import { sendNotification, NotificationTemplates } from '../../utils/notification.js';
 import { CouponService } from '../coupon/coupon.service.js';
@@ -56,6 +55,8 @@ interface ResolvedItem {
   targetType: string;
   targetId: string;
   quantity: number;
+  sku?: number;
+  weightGrams?: number | null;
   unitPrice: number;
   discountAmount: number;
   title: string;
@@ -74,6 +75,7 @@ export class OrderService {
   > {
     let totalPrice = 0;
     const resolvedItems: ResolvedItem[] = [];
+    const seen = new Set<string>();
 
     for (const item of items) {
       // ── Course ──
@@ -125,23 +127,13 @@ export class OrderService {
         if (!product) return { success: false, error: `Product not found: ${item.targetId}` };
         if (product.status !== 'active') return { success: false, error: `Product is not available: ${product.title}` };
 
-        let price = product.price ?? 0;
-        let maxQuantity = product.totalShowStock ?? 0;
+        const sku = await resolveSku(product.id,item.variantOptions);
+        if (!sku || seen.has(sku.id) || !Number.isSafeInteger(item.quantity) || item.quantity < 1)
+          return {success:false,error:'Invalid or duplicate SKU or quantity'};
+        seen.add(sku.id);
+        const price = sku.price;
+        const maxQuantity = sku.showStock;
         let discount = 0;
-
-        if (item.variantOptions?.length) {
-          const options = await db
-            .select()
-            .from(productVariantOptions)
-            .where(inArray(productVariantOptions.id, item.variantOptions));
-
-          const totalModifier = options.reduce((sum, opt) => sum + (opt.priceModifier ?? 0), 0);
-          price += totalModifier;
-
-          const minStock = Math.min(...options.map((opt) => opt.showStock ?? 0));
-          maxQuantity = minStock;
-        }
-
         if (item.quantity > maxQuantity) {
           return { success: false, error: `Insufficient stock for: ${product.title}` };
         }
@@ -149,7 +141,7 @@ export class OrderService {
         if (!isToman(price) || !isToman(price * item.quantity)) {
           return { success: false, error: 'Invalid product amount' };
         }
-        if (product.discountPercent && product.discountExpiresAt && new Date() < product.discountExpiresAt) {
+        if (product.discountPercent && (!product.discountExpiresAt || new Date() < product.discountExpiresAt)) {
           discount = discountInToman(price, product.discountPercent);
         }
 
@@ -161,7 +153,7 @@ export class OrderService {
           unitPrice: price,
           discountAmount: discount * item.quantity,
           title: product.title,
-          variantOptions: item.variantOptions || [],
+          variantOptions: [sku.id], sku:sku.sku, weightGrams:sku.weightGrams,
         });
       }
 
@@ -343,41 +335,10 @@ export class OrderService {
 
       // ── Product ──
       else if (item.targetType === 'product') {
-        // ── کم کردن stock + showStock اپشن‌ها ──
-        if (item.variantOptions?.length) {
-          for (const optionId of item.variantOptions) {
-            await tx
-              .update(productVariantOptions)
-              .set({
-                stock: sql`${productVariantOptions.stock} - ${item.quantity}`,
-                showStock: sql`${productVariantOptions.showStock} - ${item.quantity}`,
-              })
-              .where(eq(productVariantOptions.id, optionId));
-          }
-        }
-
-        // ── recalc totalStock و totalShowStock محصول ──
-        const stockResult = await tx
-          .select({
-            totalStock: sql<number>`COALESCE(SUM(${productVariantOptions.stock}), 0)`,
-            totalShowStock: sql<number>`COALESCE(SUM(${productVariantOptions.showStock}), 0)`,
-          })
-          .from(productVariantOptions)
-          .innerJoin(productVariants, eq(productVariants.id, productVariantOptions.variantId))
-          .where(eq(productVariants.productId, item.targetId));
-
-        await tx
-          .update(products)
-          .set({
-            totalStock: Number(stockResult[0]?.totalStock || 0),
-            totalShowStock: Number(stockResult[0]?.totalShowStock || 0),
-            updatedAt: new Date(),
-          })
-          .where(eq(products.id, item.targetId));
-
+        const sku = await sellSku(tx,item.targetId,item.variantOptions,item.quantity);
         // ── inventory log ──
         await tx.insert(inventoryLogs).values({
-          productId: item.targetId,
+          productId: item.targetId, sku,
           type: 'sale',
           quantity: -(item.quantity ?? 0),
           createdBy: userId,
@@ -492,7 +453,7 @@ export class OrderService {
     }
 
     // ── اگه قبلاً پرداخت شده ──
-    if (order.status === 'paid') {
+    if (order.status === 'paid' || order.paymentStatus === 'paid') {
       return {
         success: true,
         data: {
@@ -512,6 +473,7 @@ export class OrderService {
       verifyParams.paymentToken = order.torobpayPaymentToken;
     }
 
+    if (order.status !== 'pending') return {success:false,error:'Order is no longer pending'};
     const paymentResult = await this.paymentService.verifyPayment(method, verifyParams);
 
     if (!paymentResult.successful) {
@@ -521,7 +483,7 @@ export class OrderService {
           paymentStatus: 'failed',
           updatedAt: new Date(),
         })
-        .where(eq(orders.id, order.id));
+        .where(and(eq(orders.id, order.id),eq(orders.status,'pending'),sql`${orders.paymentStatus} IS DISTINCT FROM 'paid'`));
 
       return {
         success: false,
@@ -549,15 +511,16 @@ export class OrderService {
       paymentResult.data?.refId || paymentResult.data?.transactionId || ''
     );
 
-    await db.transaction(async (tx) => {
-      await tx.update(orders)
+    const fulfilled = await db.transaction(async (tx) => {
+      const [claimed] = await tx.update(orders)
         .set({
           status: 'paid',
           paymentStatus: 'paid',
           refId,
           updatedAt: new Date(),
         })
-        .where(eq(orders.id, order.id));
+        .where(and(eq(orders.id, order.id),eq(orders.status,'pending'),sql`${orders.paymentStatus} IS DISTINCT FROM 'paid'`)).returning({id:orders.id});
+      if (!claimed) return;
 
       await this.fulfillOrder(tx, order.id, order.userId, order.couponId);
 
@@ -580,7 +543,13 @@ export class OrderService {
           await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
         }
       }
+      return true;
     });
+    if (!fulfilled) {
+      const [current] = await db.select({status:orders.paymentStatus}).from(orders).where(eq(orders.id,order.id));
+      if (current?.status !== 'paid') return {success:false,error:'Order state changed'};
+      return {success:true,data:{orderId:order.id,refId,alreadyPaid:true}};
+    }
 
     return {
       success: true,
@@ -784,6 +753,7 @@ export class OrderService {
             targetType: item.targetType as any,
             targetId: item.targetId,
             quantity: item.quantity,
+            sku:item.sku, weightGrams:item.weightGrams,
             unitPrice: item.unitPrice,
             discountAmount: item.discountAmount,
             variantOptions: item.variantOptions || [],
@@ -840,6 +810,7 @@ export class OrderService {
             targetType: item.targetType as any,
             targetId: item.targetId,
             quantity: item.quantity,
+            sku:item.sku, weightGrams:item.weightGrams,
             unitPrice: item.unitPrice,
             discountAmount: item.discountAmount,
             variantOptions: item.variantOptions || [],
@@ -917,6 +888,7 @@ export class OrderService {
             targetType: item.targetType as any,
             targetId: item.targetId,
             quantity: item.quantity,
+            sku:item.sku, weightGrams:item.weightGrams,
             unitPrice: item.unitPrice,
             discountAmount: item.discountAmount,
             variantOptions: item.variantOptions || [],
@@ -1144,7 +1116,7 @@ export class OrderService {
         quantity: orderItems.quantity,
         unitPrice: orderItems.unitPrice,
         discountAmount: orderItems.discountAmount,
-        variantOptions: orderItems.variantOptions,
+        variantOptions: orderItems.variantOptions, sku:orderItems.sku, weightGrams:orderItems.weightGrams,
         createdAt: orderItems.createdAt,
         title: products.title,
         thumbnail: products.thumbnail,

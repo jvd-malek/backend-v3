@@ -4,7 +4,7 @@ import { db } from '../../db/index.js';
 import {
   orders, orderItems,
   enrollments,
-  courses, products, articles,
+  courses, products, articles, productVariants, productVariantOptions,
   users, inventoryLogs,
   coupons, couponUsages,
   userSubscriptions,
@@ -174,8 +174,9 @@ export class AdminService {
   }
 
   // ── Inventory Report ──
-  async getInventoryReport(productId?: string, type?: string, from?: string, to?: string) {
+  async getInventoryReport(productId?: string, type?: string, from?: string, to?: string, sku?: number) {
     const conditions: SQL[] = [];
+    if (sku !== undefined) conditions.push(eq(inventoryLogs.sku,sku));
     if (productId) conditions.push(eq(inventoryLogs.productId, productId));
     if (type) conditions.push(eq(inventoryLogs.type, type as any));
     if (from) conditions.push(gte(inventoryLogs.createdAt, new Date(from)));
@@ -341,10 +342,14 @@ export class AdminService {
   // ── Low Stock ──
   async getLowStock(threshold = 5) {
     const data = await db
-      .select()
-      .from(products)
-      .where(lt(products.totalStock, threshold))
-      .orderBy(products.totalStock);
+      .select({id:products.id,title:products.title,slug:products.slug,sku:productVariantOptions.sku,
+        optionId:productVariantOptions.id,value:productVariantOptions.value,
+        stock:productVariantOptions.stock,showStock:productVariantOptions.showStock})
+      .from(productVariantOptions)
+      .innerJoin(productVariants,eq(productVariants.id,productVariantOptions.variantId))
+      .innerJoin(products,eq(products.id,productVariants.productId))
+      .where(lt(productVariantOptions.stock, threshold))
+      .orderBy(productVariantOptions.stock,productVariantOptions.sku);
     return { success: true, data };
   }
 

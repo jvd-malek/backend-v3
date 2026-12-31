@@ -1,6 +1,6 @@
 import { primaryId } from '../shared/columns.js';
 import { timestamps } from '../shared/timestamps.js';
-import { pgTable, uuid, varchar, boolean, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, boolean, uniqueIndex } from 'drizzle-orm/pg-core';
 import { products } from './product.js';
 
 export const productVariants = pgTable('product_variants', {
@@ -13,5 +13,5 @@ export const productVariants = pgTable('product_variants', {
   isDefault: boolean('is_default').default(false).notNull(),
   ...timestamps(),
 }, (t) => ({
-  productIdx: index('idx_product_variants_product').on(t.productId),
+  productIdx: uniqueIndex('uq_product_variants_product').on(t.productId),
 }));

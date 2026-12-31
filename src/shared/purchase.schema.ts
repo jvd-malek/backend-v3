@@ -3,7 +3,7 @@ import { orderStatusEnum } from '../db/schema/order.js';
 
 const id = Type.String({ format: 'uuid' });
 const quantity = Type.Integer({ minimum: 1, maximum: 2147483647 });
-const options = Type.Optional(Type.Array(id, { uniqueItems: true }));
+const options = Type.Optional(Type.Array(id, { uniqueItems: true, maxItems: 1 }));
 const product = { targetType: Type.Literal('product'), targetId: id, variantOptions: options };
 const item = Type.Object({
   ...product,

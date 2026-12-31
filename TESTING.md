@@ -51,3 +51,9 @@ Local PostgreSQL 19, synthetic short descriptions. Cells are mean / nearest-rank
 | 100000 | 52.88 / 60.09 | 87.20 / 114.15 | 89.29 / 100.97 |
 
 List 4 SQL calls, global product scope 3–3.3 per request. RSS snapshots 120–304 MiB. These are exploratory measurements, not production guarantees. Recheck with representative descriptions, feature rows and category distributions after import.
+
+## 5.3.1 — simple SKU
+
+Typecheck, build, Drizzle generation with no diff, fresh migrations and repeat migration, npm start health 200, 15 tests passed on local PostgreSQL 19. Run npm test with TEST_DATABASE_URL. The SKU test covers simple and selectable creation, cross-product IDs, shared discount, price filtering, stock limits, two competing last-unit transactions and concurrent/repeated confirmations with a mocked gateway. The accounts integration test exercises manual checkout with a default SKU. No real gateway or production data was used.
+
+npm run benchmark:search now seeds a default SKU per product. Local filtered list (مرکب آبی, minPrice=1500, inStock=true, first 10, 20 sequential samples) mean / p95 ms at 1k, 10k and 100k products respectively were 9.55 / 14.06, 19.28 / 22.48 and 47.65 / 55.74. Five SQL calls per request including analytics. This synthetic run does not estimate production latency or multi-option distributions.

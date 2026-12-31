@@ -16,8 +16,8 @@ export class AdminController {
     return reply.send(result);
   }
 
-  async inventoryReport(request: FastifyRequest<{ Querystring: { productId?: string; type?: string; from?: string; to?: string } }>, reply: FastifyReply) {
-    const result = await this.adminService.getInventoryReport(request.query.productId, request.query.type, request.query.from, request.query.to);
+  async inventoryReport(request: FastifyRequest<{ Querystring: { sku?: number; productId?: string; type?: string; from?: string; to?: string } }>, reply: FastifyReply) {
+    const result = await this.adminService.getInventoryReport(request.query.productId, request.query.type, request.query.from, request.query.to, request.query.sku);
     return reply.send(result);
   }
 

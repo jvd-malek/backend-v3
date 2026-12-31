@@ -1,3 +1,4 @@
+import {isToman} from '../../shared/money.js';
 import { catalogOrder } from '../../shared/search/ranking.js';
 import { searchMeta } from '../../shared/search/log.js';
 import { categoryTree } from '../../shared/category-tree.js';
@@ -18,7 +19,6 @@ import { buildSearchWithRank } from '../../utils/search.js';
 import {
     buildDiscountCondition,
     buildInStockCondition,
-    buildPriceRangeCondition,
 } from '../../utils/conditions.js';
 
 // ──────────────────────────────────────────────
@@ -43,7 +43,8 @@ export interface ProductQuery {
 export interface VariantOptionInput {
     id?: string;
     value: string;
-    priceModifier?: number;
+    price: number;
+    weightGrams?: number | null;
     stock?: number;
     showStock?: number;
     order?: number;
@@ -61,7 +62,10 @@ interface CreateProductData {
     title: string;
     slug: string;
     description: string;
-    price: number;
+    price?: number;
+    stock?: number;
+    showStock?: number;
+    weightGrams?: number;
     categoryId: string;
     condition: 'new' | 'like_new' | 'second_hand';
     status: 'active' | 'inactive' | 'out_of_stock' | 'contact_us' | 'coming_soon';
@@ -77,44 +81,20 @@ interface CreateProductData {
 // Service
 // ──────────────────────────────────────────────
 
+const validCount = (n:number) => Number.isInteger(n) && n >= 0 && n <= 2147483647;
+function validSku(o: VariantOptionInput) {
+    return o && typeof o.value === 'string' && !!o.value.trim() && o.value.length <= 100 &&
+        isToman(o.price) && validCount(o.stock ?? 0) && validCount(o.showStock ?? 0) &&
+        (o.showStock ?? 0) <= (o.stock ?? 0) &&
+        (o.weightGrams == null || (validCount(o.weightGrams) && o.weightGrams > 0));
+}
+function skuValues(variantId:string, o:VariantOptionInput) {
+    return {variantId, value:o.value.trim(), price:o.price, weightGrams:o.weightGrams,
+        stock:o.stock ?? 0, showStock:o.showStock ?? Math.min(1,o.stock ?? 0), order:o.order ?? 0};
+}
+const invalid = (error:string) => ({success:false as const,error});
 export class ProductService {
 
-    // ── محاسبه totalStock و totalShowStock از options ──
-    private async recalcTotalStock(productId: string) {
-        const result = await db
-            .select({
-                totalStock: sql<number>`COALESCE(SUM(${productVariantOptions.stock}), 0)`,
-                totalShowStock: sql<number>`COALESCE(SUM(${productVariantOptions.showStock}), 0)`,
-            })
-            .from(productVariantOptions)
-            .innerJoin(productVariants, eq(productVariants.id, productVariantOptions.variantId))
-            .where(eq(productVariants.productId, productId));
-
-        const totalStock = Number(result[0]?.totalStock || 0);
-        const totalShowStock = Number(result[0]?.totalShowStock || 0);
-
-        await db
-            .update(products)
-            .set({ totalStock, totalShowStock, updatedAt: new Date() })
-            .where(eq(products.id, productId));
-
-        return { totalStock, totalShowStock };
-    }
-
-    // ── محاسبه totalStock از variantId ──
-    private async recalcByVariantId(variantId: string) {
-        const [variant] = await db
-            .select({ productId: productVariants.productId })
-            .from(productVariants)
-            .where(eq(productVariants.id, variantId))
-            .limit(1);
-
-        if (variant) await this.recalcTotalStock(variant.productId);
-    }
-
-    // ──────────────────────────────────────────────
-    // LIST
-    // ──────────────────────────────────────────────
     async list(query: ProductQuery, admin = false) {
         const page = query.page || 1;
         const limit = query.limit || 10;
@@ -130,9 +110,12 @@ export class ProductService {
         if (query.condition) conditions.push(eq(products.condition, query.condition as any));
         if (query.status) conditions.push(eq(products.status, query.status as any));
 
-        const priceConditions = buildPriceRangeCondition(products, query.minPrice, query.maxPrice);
-        conditions.push(...priceConditions);
-
+        if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+            conditions.push(sql`EXISTS (SELECT 1 FROM product_variants v
+              JOIN product_variant_options o ON o.variant_id=v.id WHERE v.product_id=${products.id}
+              AND o.price BETWEEN ${query.minPrice ?? 0} AND ${query.maxPrice ?? Number.MAX_SAFE_INTEGER}
+              ${query.inStock ? sql`AND o.show_stock>0` : sql.empty()})`);
+        }
         if (query.hasDiscount) conditions.push(buildDiscountCondition(products));
         if (query.inStock) conditions.push(buildInStockCondition());
 
@@ -252,69 +235,30 @@ export class ProductService {
     }
 
     async create(data: CreateProductData, variants?: VariantInput[]) {
-        // ── اعتبارسنجی: حداقل یک variant ──
-        if (!variants || variants.length === 0) {
-            return { success: false, error: 'حداقل یک اپشن برای محصول الزامی است' };
-        }
-
-        // ── اعتبارسنجی: هر variant حداقل یک option ──
-        for (const v of variants) {
-            if (!v.options || v.options.length === 0) {
-                return { success: false, error: `اپشن "${v.name}" باید حداقل یک مقدار داشته باشد` };
-            }
-        }
-
-        // ── فقط یک Default مجاز ──
-        const defaultCount = variants.filter(v => v.isDefault).length;
-        if (defaultCount > 1) {
-            return { success: false, error: 'فقط یک اپشن می‌تواند پیش‌فرض باشد' };
-        }
-
+        const {price,stock,showStock,weightGrams,...fields} = data;
+        if (variants !== undefined && !Array.isArray(variants)) return invalid('Invalid variants');
+        const group = variants?.length ? variants[0] : {
+            name:'پیش‌فرض',isDefault:true,options:[{value:'پیش‌فرض',price:price ?? NaN,stock,showStock,weightGrams}]
+        };
+        if ((variants?.length ?? 0)>1 || typeof group?.name !== 'string' || !group.name.trim() || (group.isDefault !== undefined && typeof group.isDefault !== 'boolean') || !Array.isArray(group.options) ||
+            !group.options.length || (group.isDefault && group.options.length !== 1) ||
+            !group.options.every(validSku) || new Set(group.options.map(o=>o.value.trim())).size !== group.options.length)
+            return invalid('Invalid SKU group, price, weight or inventory');
         try {
-            const result = await db.transaction(async (tx) => {
-                // ── ساخت محصول ──
-                const [created] = await tx.insert(products).values({
-                    ...data,
-                    totalStock: 0,
-                    totalShowStock: 0,
+            const id = await db.transaction(async tx => {
+                const [created] = await tx.insert(products).values({...fields,price:group.options[0].price}).returning();
+                const [variant] = await tx.insert(productVariants).values({
+                    productId:created.id,name:group.name.trim(),isDefault:!!group.isDefault,isRequired:!group.isDefault,
                 }).returning();
-
-                // ── ساخت variantها ──
-                for (const v of variants) {
-                    const [variant] = await tx.insert(productVariants).values({
-                        productId: created.id,
-                        name: v.name,
-                        isRequired: v.isRequired ?? false,
-                        isDefault: v.isDefault ?? false,
-                    }).returning();
-
-                    // ── ساخت options ──
-                    for (const opt of v.options) {
-                        await tx.insert(productVariantOptions).values({
-                            variantId: variant.id,
-                            value: opt.value,
-                            priceModifier: opt.priceModifier ?? 0,
-                            stock: opt.stock ?? 0,
-                            showStock: opt.showStock ?? opt.stock ?? 0,
-                            order: opt.order ?? 0,
-                        });
-                    }
-                }
-
-                return created;
+                await tx.insert(productVariantOptions).values(group.options.map(o=>skuValues(variant.id,o)));
+                return created.id;
             });
-
-            // ── محاسبه totalStock ──
-            await this.recalcTotalStock(result.id);
-
-            // ── برگرداندن محصول کامل ──
-            return this.getById(result.id, true);
-        } catch (error: any) {
-            return { success: false, error: error.message || 'خطا در ایجاد محصول' };
+            return this.getById(id,true);
+        } catch {
+            return invalid('Product could not be created');
         }
     }
 
-    // ──────────────────────────────────────────────
     // UPDATE (فقط فیلدهای محصول، نه variants)
     // ──────────────────────────────────────────────
     async update(id: string, data: Partial<CreateProductData>) {
@@ -326,6 +270,8 @@ export class ProductService {
 
         if (!existing) return { success: false, error: 'Product not found' };
 
+        if (['price','stock','showStock','totalStock','totalShowStock','weightGrams','id','variants'].some(k=>k in data))
+            return invalid('Edit price and stock through the SKU endpoint');
         const [updated] = await db
             .update(products)
             .set({ ...data, updatedAt: new Date() })
@@ -352,150 +298,62 @@ export class ProductService {
     // VARIANTS — CRUD
     // ──────────────────────────────────────────────
 
-    async createVariant(productId: string, data: VariantInput) {
-        const [product] = await db
-            .select()
-            .from(products)
-            .where(eq(products.id, productId))
-            .limit(1);
+    async createVariant(_productId:string, _data:VariantInput) {
+        return invalid('A product has one group. Edit its existing group.');
+    }
 
-        if (!product) return { success: false, error: 'Product not found' };
+    async updateVariant(variantId:string, data:Partial<VariantInput>) {
+        if (typeof data.name !== 'string' || !data.name.trim() || data.name.length>100 || data.options || data.isDefault !== undefined)
+            return invalid('Only group name can be changed');
+        const [row] = await db.update(productVariants).set({name:data.name.trim(),updatedAt:new Date()})
+            .where(eq(productVariants.id,variantId)).returning();
+        return row ? {success:true,data:row} : invalid('Variant not found');
+    }
 
-        if (!data.options || data.options.length === 0) {
-            return { success: false, error: 'حداقل یک option برای variant الزامی است' };
-        }
-        const result = await db.transaction(async (tx) => {
-            const [variant] = await tx.insert(productVariants).values({
-                productId,
-                name: data.name,
-                isRequired: data.isRequired ?? false,
-                isDefault: data.isDefault ?? false,
-            }).returning();
+    async removeVariant(_variantId:string) {
+        return invalid('A product must retain its SKU group');
+    }
 
-            for (const opt of data.options) {
-                await tx.insert(productVariantOptions).values({
-                    variantId: variant.id,
-                    value: opt.value,
-                    priceModifier: opt.priceModifier ?? 0,
-                    stock: opt.stock ?? 0,
-                    showStock: opt.showStock ?? opt.stock ?? 0,
-                    order: opt.order ?? 0,
-                });
-            }
-
-            return variant;
+    async createOption(variantId:string, data:VariantOptionInput) {
+        if (!validSku(data)) return invalid('Invalid SKU');
+        return db.transaction(async tx=>{
+            const [group] = await tx.select().from(productVariants).where(eq(productVariants.id,variantId)).for('update');
+            if (!group || group.isDefault) return invalid('Expected a selectable group');
+            const [row] = await tx.insert(productVariantOptions).values(skuValues(variantId,data))
+                .onConflictDoNothing().returning();
+            return row ? {success:true,data:row} : invalid('Duplicate SKU value');
         });
-
-        await this.recalcTotalStock(productId);
-
-        return { success: true, data: result };
     }
 
-    async updateVariant(variantId: string, data: Partial<VariantInput>) {
-        const [variant] = await db
-            .select()
-            .from(productVariants)
-            .where(eq(productVariants.id, variantId))
-            .limit(1);
-
-        if (!variant) return { success: false, error: 'Variant not found' };
-
-        const [updated] = await db
-            .update(productVariants)
-            .set({
-                name: data.name ?? variant.name,
-                isRequired: data.isRequired ?? variant.isRequired,
-                isDefault: data.isDefault ?? variant.isDefault,
-                updatedAt: new Date(),
-            })
-            .where(eq(productVariants.id, variantId))
-            .returning();
-
-        return { success: true, data: updated };
+    async updateOption(optionId:string, data:Partial<VariantOptionInput>) {
+        return db.transaction(async tx=>{
+            const [old] = await tx.select().from(productVariantOptions).where(eq(productVariantOptions.id,optionId)).for('update');
+            if (!old) return invalid('SKU not found');
+            const input = {...old,...data};
+            if (!validSku(input) || 'priceModifier' in data || 'sku' in data) return invalid('Invalid SKU');
+            if (input.value.trim() !== old.value) {
+                const [taken] = await tx.select({id:productVariantOptions.id}).from(productVariantOptions)
+                    .where(and(eq(productVariantOptions.variantId,old.variantId),eq(productVariantOptions.value,input.value.trim())));
+                if (taken) return invalid('Duplicate SKU value');
+            }
+            const [row] = await tx.update(productVariantOptions).set({...skuValues(old.variantId,input),updatedAt:new Date()})
+                .where(eq(productVariantOptions.id,optionId)).returning();
+            return {success:true,data:row};
+        });
     }
 
-    async removeVariant(variantId: string) {
-        const [variant] = await db
-            .select()
-            .from(productVariants)
-            .where(eq(productVariants.id, variantId))
-            .limit(1);
-
-        if (!variant) return { success: false, error: 'Variant not found' };
-
-        await db.delete(productVariants).where(eq(productVariants.id, variantId));
-        await this.recalcTotalStock(variant.productId);
-
-        return { success: true, message: 'Variant deleted' };
-    }
-
-    // ──────────────────────────────────────────────
-    // VARIANTS OPTIONS — CRUD
-    // ──────────────────────────────────────────────
-
-    async createOption(variantId: string, data: VariantOptionInput) {
-        const [variant] = await db
-            .select()
-            .from(productVariants)
-            .where(eq(productVariants.id, variantId))
-            .limit(1);
-
-        if (!variant) return { success: false, error: 'Variant not found' };
-
-        const [option] = await db.insert(productVariantOptions).values({
-            variantId,
-            value: data.value,
-            priceModifier: data.priceModifier ?? 0,
-            stock: data.stock ?? 0,
-            showStock: data.showStock ?? data.stock ?? 0,
-            order: data.order ?? 0,
-        }).returning();
-
-        await this.recalcTotalStock(variant.productId);
-
-        return { success: true, data: option };
-    }
-
-    async updateOption(optionId: string, data: Partial<VariantOptionInput>) {
-        const [option] = await db
-            .select()
-            .from(productVariantOptions)
-            .where(eq(productVariantOptions.id, optionId))
-            .limit(1);
-
-        if (!option) return { success: false, error: 'Option not found' };
-
-        const [updated] = await db
-            .update(productVariantOptions)
-            .set({
-                value: data.value ?? option.value,
-                priceModifier: data.priceModifier ?? option.priceModifier,
-                stock: data.stock ?? option.stock,
-                showStock: data.showStock ?? option.showStock,
-                order: data.order ?? option.order,
-                updatedAt: new Date(),
-            })
-            .where(eq(productVariantOptions.id, optionId))
-            .returning();
-
-        await this.recalcByVariantId(option.variantId);
-
-        return { success: true, data: updated };
-    }
-
-    async removeOption(optionId: string) {
-        const [option] = await db
-            .select()
-            .from(productVariantOptions)
-            .where(eq(productVariantOptions.id, optionId))
-            .limit(1);
-
-        if (!option) return { success: false, error: 'Option not found' };
-
-        await db.delete(productVariantOptions).where(eq(productVariantOptions.id, optionId));
-        await this.recalcByVariantId(option.variantId);
-
-        return { success: true, message: 'Option deleted' };
+    async removeOption(optionId:string) {
+        return db.transaction(async tx=>{
+            const [group] = await tx.select({id:productVariants.id}).from(productVariants)
+                .innerJoin(productVariantOptions,eq(productVariants.id,productVariantOptions.variantId))
+                .where(eq(productVariantOptions.id,optionId)).for('update',{of:productVariants});
+            if (!group) return invalid('SKU not found');
+            const rows = await tx.select({id:productVariantOptions.id}).from(productVariantOptions)
+                .where(eq(productVariantOptions.variantId,group.id)).limit(2);
+            if (rows.length<2) return invalid('Cannot remove the last SKU');
+            await tx.delete(productVariantOptions).where(eq(productVariantOptions.id,optionId));
+            return {success:true,message:'SKU deleted'};
+        });
     }
 
     // ──────────────────────────────────────────────

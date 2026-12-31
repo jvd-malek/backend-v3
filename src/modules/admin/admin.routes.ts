@@ -13,7 +13,11 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
   fastify.get('/reports/sales', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.salesReport.bind(controller) as any);
   fastify.get('/reports/enrollments', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.enrollmentsReport.bind(controller) as any);
-  fastify.get('/reports/inventory', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.inventoryReport.bind(controller) as any);
+  fastify.get('/reports/inventory', { preHandler: pre, schema: { querystring: Type.Object({
+    sku:Type.Optional(Type.Integer({minimum:1,maximum:2147483647})),
+    productId:Type.Optional(Type.String({format:'uuid'})),type:Type.Optional(Type.String()),
+    from:Type.Optional(Type.String()),to:Type.Optional(Type.String()),
+  }), tags: ['Admin'] } }, controller.inventoryReport.bind(controller) as any);
   fastify.get('/reports/users', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.usersReport.bind(controller) as any);
   fastify.get('/reports/top-courses', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.topCourses.bind(controller) as any);
   fastify.get('/reports/top-products', { preHandler: pre, schema: { tags: ['Admin'] } }, controller.topProducts.bind(controller) as any);

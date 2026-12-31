@@ -1,7 +1,9 @@
+import {sql} from 'drizzle-orm';
+import {check, uniqueIndex} from 'drizzle-orm/pg-core';
 import { primaryId, money, counter } from '../shared/columns.js';
 import { minimumCheck, moneyCheck } from '../shared/constraints.js';
 import { timestamps } from '../shared/timestamps.js';
-import { pgTable, uuid, varchar, integer, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, integer } from 'drizzle-orm/pg-core';
 import { productVariants } from './productVariant.js';
 
 export const productVariantOptions = pgTable('product_variant_options', {
@@ -10,14 +12,19 @@ export const productVariantOptions = pgTable('product_variant_options', {
     .notNull()
     .references(() => productVariants.id, { onDelete: 'cascade' }),
   value: varchar('value', { length: 100 }).notNull(),
-  priceModifier: money('price_modifier').default(0).notNull(),
+  sku: integer('sku').generatedAlwaysAsIdentity(),
+  price: money('price').notNull(),
+  weightGrams: integer('weight_grams'),
   stock: counter('stock'),
   showStock: counter('show_stock'),
   order: integer('order').default(0).notNull(),
   ...timestamps(),
 }, (t) => ({
-  priceModifierCheck: moneyCheck('chk_product_variant_options_price_modifier', t.priceModifier, true),
+  priceCheck: moneyCheck('chk_sku_price', t.price),
+  weightCheck: minimumCheck('chk_sku_weight', t.weightGrams, 1),
+  displayCheck: check('chk_sku_display', sql`${t.showStock} <= ${t.stock}`),
+  skuIdx: uniqueIndex('uq_sku_code').on(t.sku),
+  valueIdx: uniqueIndex('uq_sku_value').on(t.variantId,t.value),
   stockCheck: minimumCheck('chk_product_variant_options_stock', t.stock),
   showStockCheck: minimumCheck('chk_product_variant_options_show_stock', t.showStock),
-  variantIdx: index('idx_product_variant_options_variant').on(t.variantId),
 }));
