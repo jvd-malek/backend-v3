@@ -1,3 +1,5 @@
+import { manualOrderBody } from '../../shared/purchase.schema.js';
+import { Type } from '@sinclair/typebox';
 import { FastifyInstance } from 'fastify';
 import { AdminController } from './admin.controller.js';
 import { AdminService } from './admin.service.js';
@@ -30,14 +32,18 @@ export async function adminRoutes(fastify: FastifyInstance) {
   // ── ثبت کاربر جدید ──
   fastify.post(
     '/users',
-    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'] } },
+    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'], body: Type.Object({
+      phone: Type.String({ maxLength: 20 }),
+      firstName: Type.Optional(Type.String({ maxLength: 255 })),
+      lastName: Type.Optional(Type.String({ maxLength: 255 })),
+    }, { additionalProperties: false }) } },
     controller.createUser.bind(controller) as any
   );
 
   // ── ثبت سفارش دستی ──
   fastify.post(
     '/orders/manual',
-    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'] } },
+    { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Admin'], body: manualOrderBody } },
     controller.createManualOrder.bind(controller) as any
   );
 }

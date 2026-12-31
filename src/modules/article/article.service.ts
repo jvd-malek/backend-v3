@@ -186,7 +186,7 @@ export class ArticleService {
                 },
             })
                 .from(users)
-                .leftJoin(instructorProfiles, eq(users.id, instructorProfiles.userId))
+                .leftJoin(instructorProfiles, and(eq(users.id, instructorProfiles.userId), eq(instructorProfiles.isPublished, true)))
                 .where(eq(users.id, article.authorId))
                 .limit(1),
             db.select({ id: categories.id, name: categories.name, slug: categories.slug }).from(categories).where(eq(categories.id, article.categoryId)).limit(1),

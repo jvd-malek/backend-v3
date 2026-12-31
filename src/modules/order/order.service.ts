@@ -1,3 +1,4 @@
+import { shippingAddress } from '../user/address.js';
 import { discountInToman, isToman, toRial } from '../../shared/money.js';
 import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
@@ -43,6 +44,7 @@ interface CreateOrderBody {
   paymentMethod: 'zarinpal' | 'torobpay' | 'manual';
   couponCode?: string;
   notes?: string;
+  addressId?: string;
   useAccountAddress?: boolean;
   address?: string;
   postalCode?: string;
@@ -653,13 +655,9 @@ export class OrderService {
         name: users.name,
         phone: users.phone,
         email: users.email,
-        address: users.address,
-        postalCode: users.postalCode,
-        city: users.city,
-        province: users.province,
       })
       .from(users)
-      .where(eq(users.id, userId))
+      .where(and(eq(users.id, userId), eq(users.status, 'active'), sql`${users.deletedAt} IS NULL`))
       .limit(1);
 
     if (!user) {
@@ -732,24 +730,26 @@ export class OrderService {
     const discountAmount = resolvedItems.reduce((s, i) => s + (i.discountAmount ?? 0), 0);
 
     // ── ۵. حل اطلاعات ارسال ──
+    const hasPhysicalItems = resolvedItems.some(i => i.targetType === 'product');
     let shippingInfo = {
+      recipientName: hasPhysicalItems ? user.name || null : null,
+      recipientPhone: hasPhysicalItems ? user.phone : null,
       address: body.address || null,
       postalCode: body.postalCode || null,
       city: body.city || null,
       province: body.province || null,
     };
 
-    if (body.useAccountAddress) {
-      shippingInfo = {
-        address: user.address || null,
-        postalCode: user.postalCode || null,
-        city: user.city || null,
-        province: user.province || null,
-      };
+    if (!hasPhysicalItems) {
+      shippingInfo = { address: null, city: null, province: null, postalCode: null, recipientName: null, recipientPhone: null };
+    } else if (body.addressId || body.useAccountAddress) {
+      const saved = await shippingAddress(userId, body.addressId);
+      if (!saved) return { success: false, error: 'آدرس یافت نشد' };
+      shippingInfo = saved;
     }
 
     // ── ۶. بررسی آدرس برای محصول فیزیکی ──
-    const hasPhysicalItems = resolvedItems.some(i => i.targetType === 'product');
+
 
     if (hasPhysicalItems && !shippingInfo.address) {
       return {
@@ -773,10 +773,7 @@ export class OrderService {
             paymentMethod: 'manual',
             paymentStatus: 'paid',
             couponId,
-            address: shippingInfo.address,
-            postalCode: shippingInfo.postalCode,
-            city: shippingInfo.city,
-            province: shippingInfo.province,
+            ...shippingInfo,
             notes: body.notes || null,
           })
           .returning();
@@ -832,10 +829,7 @@ export class OrderService {
             paymentMethod: 'zarinpal',
             paymentStatus: 'pending',
             couponId,
-            address: shippingInfo.address,
-            postalCode: shippingInfo.postalCode,
-            city: shippingInfo.city,
-            province: shippingInfo.province,
+            ...shippingInfo,
             notes: body.notes || null,
           })
           .returning();
@@ -912,10 +906,7 @@ export class OrderService {
             paymentMethod: 'torobpay',
             paymentStatus: 'pending',
             couponId,
-            address: shippingInfo.address,
-            postalCode: shippingInfo.postalCode,
-            city: shippingInfo.city,
-            province: shippingInfo.province,
+            ...shippingInfo,
             notes: body.notes || null,
           })
           .returning();
@@ -1037,6 +1028,8 @@ export class OrderService {
         torobpayTransactionId: orders.torobpayTransactionId,
         couponId: orders.couponId,
         notes: orders.notes,
+        recipientName: orders.recipientName,
+        recipientPhone: orders.recipientPhone,
         address: orders.address,
         postalCode: orders.postalCode,
         city: orders.city,
@@ -1116,6 +1109,8 @@ export class OrderService {
         torobpayTransactionId: orders.torobpayTransactionId,
         couponId: orders.couponId,
         notes: orders.notes,
+        recipientName: orders.recipientName,
+        recipientPhone: orders.recipientPhone,
         address: orders.address,
         postalCode: orders.postalCode,
         city: orders.city,

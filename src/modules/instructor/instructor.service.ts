@@ -2,6 +2,13 @@ import { db } from '../../db/index.js';
 import { users, instructorProfiles, courses, workshops, articles } from '../../db/schema/index.js';
 import { eq, and, desc, sql, type SQL } from 'drizzle-orm';
 
+const publicInstructor = and(eq(instructorProfiles.isPublished, true),
+  eq(users.status, 'active'), sql`${users.deletedAt} IS NULL`)!;
+
+const visibleInstructor = (instructorId: string) => sql`exists (select 1 from ${users} join ${instructorProfiles}
+          on ${users.id} = ${instructorProfiles.userId}
+          where ${users.id} = ${instructorId} and ${publicInstructor})`;
+
 export interface InstructorQuery {
   page?: number;
   limit?: number;
@@ -17,7 +24,7 @@ export class InstructorService {
     const offset = (page - 1) * limit;
 
     const conditions: SQL[] = [
-      eq(users.role, 'instructor')
+      publicInstructor
     ];
 
     // ── جستجو ──
@@ -34,8 +41,6 @@ export class InstructorService {
       .select({
         id: users.id,
         name: users.name,
-        phone: users.phone,
-        email: users.email,
         avatar: users.avatar,
         bio: users.bio,
         createdAt: users.createdAt,
@@ -68,11 +73,12 @@ export class InstructorService {
       .where(where)
       .limit(limit)
       .offset(offset)
-      .orderBy(desc(users.createdAt));
+      .orderBy(instructorProfiles.displayOrder, desc(users.createdAt), users.id);
 
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
       .from(users)
+      .innerJoin(instructorProfiles, eq(users.id, instructorProfiles.userId))
       .where(where);
 
     const total = Number(countResult[0]?.count || 0);
@@ -90,8 +96,6 @@ export class InstructorService {
       .select({
         id: users.id,
         name: users.name,
-        phone: users.phone,
-        email: users.email,
         avatar: users.avatar,
         bio: users.bio,
         createdAt: users.createdAt,
@@ -109,7 +113,7 @@ export class InstructorService {
       .leftJoin(instructorProfiles, eq(users.id, instructorProfiles.userId))
       .where(and(
         eq(users.id, instructorId),
-        eq(users.role, 'instructor')
+        publicInstructor
       ))
       .limit(1);
 
@@ -141,7 +145,7 @@ export class InstructorService {
       .leftJoin(instructorProfiles, eq(users.id, instructorProfiles.userId))
       .where(and(
         eq(users.id, instructorId),
-        eq(users.role, 'instructor')
+        publicInstructor
       ))
       .limit(1);
 
@@ -158,6 +162,7 @@ export class InstructorService {
       .select()
       .from(courses)
       .where(and(
+        visibleInstructor(instructorId),
         eq(courses.instructorId, instructorId),
         eq(courses.isPublished, true)
       ))
@@ -177,6 +182,7 @@ export class InstructorService {
       .select()
       .from(workshops)
       .where(and(
+        visibleInstructor(instructorId),
         eq(workshops.instructorId, instructorId),
         eq(workshops.isPublished, true)
       ))
@@ -196,6 +202,7 @@ export class InstructorService {
       .select()
       .from(articles)
       .where(and(
+        visibleInstructor(instructorId),
         eq(articles.authorId, instructorId),
         eq(articles.isPublished, true)
       ))

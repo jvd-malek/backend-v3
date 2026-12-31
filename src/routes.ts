@@ -1,3 +1,4 @@
+import { addressRoutes } from './modules/user/address.js';
 import type { FastifyInstance } from 'fastify';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { userRoutes } from './modules/user/user.routes.js';
@@ -31,6 +32,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(
     async (api) => {
       await api.register(authRoutes, { prefix: '/auth' });
+      await api.register(addressRoutes);
       await api.register(userRoutes, { prefix: '/users' });
       await api.register(categoryRoutes, { prefix: '/categories' });
       await api.register(courseRoutes, { prefix: '/courses' });

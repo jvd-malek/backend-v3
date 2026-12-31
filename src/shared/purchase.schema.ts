@@ -25,6 +25,13 @@ const pagination = Type.Object({
   status: Type.Optional(status),
 });
 
+export const manualOrderBody = Type.Object({
+  userId: id, items: Type.Array(item, { minItems: 1 }), addressId: Type.Optional(id),
+  address: Type.Optional(Type.String()), city: Type.Optional(Type.String({ maxLength: 100 })),
+  province: Type.Optional(Type.String({ maxLength: 100 })), postalCode: Type.Optional(Type.String({ maxLength: 20 })),
+  notes: Type.Optional(Type.String()),
+});
+
 export const orderSchema = {
   list: { querystring: pagination },
   byId: { params: Type.Object({ id }) },
@@ -34,6 +41,7 @@ export const orderSchema = {
       paymentMethod: Type.String({ enum: ['zarinpal', 'torobpay', 'manual'] }),
       fromCart: Type.Optional(Type.Boolean()),
       items: Type.Optional(Type.Array(item)),
+      addressId: Type.Optional(id),
       useAccountAddress: Type.Optional(Type.Boolean()),
       ...Object.fromEntries(['couponCode', 'notes', 'address', 'postalCode', 'city', 'province']
         .map(key => [key, Type.Optional(Type.String())])),

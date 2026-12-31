@@ -39,7 +39,7 @@ export const orders = pgTable('orders', {
   id: primaryId(),
   userId: uuid('user_id')
     .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
+    .references(() => users.id, { onDelete: 'restrict' }),
 
   status: orderStatusEnum('status').notNull().default('pending'),
   totalPrice: money('total_price').notNull(),
@@ -62,6 +62,8 @@ export const orders = pgTable('orders', {
 
   couponId: uuid('coupon_id'),
   notes: text('notes'),
+  recipientName: varchar('recipient_name', { length: 255 }),
+  recipientPhone: varchar('recipient_phone', { length: 11 }),
   address: text('address'),
   postalCode: varchar('postal_code', { length: 20 }),
   city: varchar('city', { length: 100 }),

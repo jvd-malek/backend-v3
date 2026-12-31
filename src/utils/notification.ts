@@ -258,7 +258,7 @@ export const NotificationTemplates = {
 
   roleChanged: (role: string) => ({
     title: '📌 تغییر نقش کاربری',
-    body: `نقش شما به "${role === 'instructor' ? 'مدرس' : role === 'admin' ? 'مدیر' : 'دانشجو'}" تغییر کرد.`,
+    body: `نقش شما به "${role === 'admin' ? 'مدیر' : 'کاربر'}" تغییر کرد.`,
     type: 'system' as NotificationType,
   }),
 

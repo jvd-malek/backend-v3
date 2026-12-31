@@ -25,14 +25,14 @@ export async function sessionRoutes(fastify: FastifyInstance) {
     // ── ایجاد جلسه (مدرس/ادمین) ──
     fastify.post(
         '/courses/:courseId/sessions',
-        { preHandler: [verifyJWT], schema: { tags: ['Sessions'] } },
+        { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Sessions'] } },
         controller.create.bind(controller) as any
     );
 
     // ── بروزرسانی جلسه (مدرس/ادمین) ──
     fastify.patch(
         '/courses/:courseId/sessions/:sessionId',
-        { preHandler: [verifyJWT], schema: { tags: ['Sessions'] } },
+        { preHandler: [verifyJWT, isAdmin], schema: { tags: ['Sessions'] } },
         controller.update.bind(controller) as any
     );
 

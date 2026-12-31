@@ -1,4 +1,5 @@
-export { users, roleEnum } from './user.js';
+export * from './address.js';
+export { users, roleEnum, accountStatus } from './user.js';
 export { instructorProfiles } from './instructorProfile.js';
 export { otps } from './otp.js';
 export { categories } from './category.js';

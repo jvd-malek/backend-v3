@@ -1,3 +1,4 @@
+import { mobile } from '../../shared/identity.js';
 import type { SQL } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
@@ -416,9 +417,9 @@ export class AdminService {
       })
       .from(users)
       .where(
-        or(
+        and(sql`${users.deletedAt} IS NULL`, or(
           ilike(users.name, term),
-          ilike(users.phone, term)
+          ilike(users.phone, term))
         )
       )
       .limit(10);
@@ -426,56 +427,20 @@ export class AdminService {
     return { success: true, data: results };
   }
 
-  async createUserByAdmin(data: {
-    name: string;
-    phone: string;
-    address?: string;
-    city?: string;
-    province?: string;
-    postalCode?: string;
-  }) {
-    // ── چک تکراری ──
-    const [existing] = await db
-      .select()
-      .from(users)
-      .where(eq(users.phone, data.phone))
-      .limit(1);
-
-    if (existing) {
-      return { success: false, error: 'کاربری با این شماره قبلاً ثبت شده' };
-    }
-
-    // ── ثبت کاربر ──
-    const [created] = await db
-      .insert(users)
-      .values({
-        name: data.name.trim(),
-        phone: data.phone,
-        role: 'student',
-        // ── 🆕 آدرس (اختیاری) ──
-        address: data.address?.trim() || null,
-        city: data.city?.trim() || null,
-        province: data.province?.trim() || null,
-        postalCode: data.postalCode?.trim() || null,
-      })
-      .returning();
-
-    return {
-      success: true,
-      data: {
-        id: created.id,
-        name: created.name,
-        phone: created.phone,
-        address: created.address,
-        city: created.city,
-        province: created.province,
-        postalCode: created.postalCode,
-      },
-    };
+  async createUserByAdmin(data: { firstName?: string; lastName?: string; phone: string }) {
+    const [created] = await db.insert(users).values({
+      firstName: data.firstName?.trim() || null,
+      lastName: data.lastName?.trim() || null,
+      phone: mobile(data.phone),
+    }).onConflictDoNothing({ target: users.phone }).returning({
+      id: users.id, name: users.name, phone: users.phone,
+      firstName: users.firstName, lastName: users.lastName,
+    });
+    if (!created) return { success: false, error: 'شماره تکراری است' };
+    return { success: true, data: created };
   }
 
   async createManualOrder(
-    adminId: string,
     data: {
       userId: string;
       items: Array<{
@@ -484,6 +449,7 @@ export class AdminService {
         quantity: number;
         variantOptions?: string[];
       }>;
+      addressId?: string;
       address?: string;
       city?: string;
       province?: string;
@@ -495,9 +461,10 @@ export class AdminService {
     const orderService = new OrderService();
 
     // ── ساخت سفارش با paymentMethod: 'manual' ──
-    const result = await orderService.create(adminId, {
+    const result = await orderService.create(data.userId, {
       items: data.items,
       paymentMethod: 'manual',
+      addressId: data.addressId,
       address: data.address,
       city: data.city,
       province: data.province,

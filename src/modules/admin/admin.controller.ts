@@ -68,12 +68,9 @@ export class AdminController {
   async createUser(
     request: FastifyRequest<{
       Body: {
-        name: string;
+        firstName?: string;
+        lastName?: string;
         phone: string;
-        address?: string;
-        city?: string;
-        province?: string;
-        postalCode?: string;
       };
     }>,
     reply: FastifyReply
@@ -93,6 +90,7 @@ export class AdminController {
           quantity: number;
           variantOptions?: string[];
         }>;
+        addressId?: string;
         address?: string;
         city?: string;
         province?: string;
@@ -102,9 +100,7 @@ export class AdminController {
     }>,
     reply: FastifyReply
   ) {
-    const adminId = request.user.id;
     const result = await this.adminService.createManualOrder(
-      adminId,
       request.body
     );
     if (!result.success) return reply.status(400).send(result);

@@ -1,6 +1,8 @@
+import { UserService } from '../user/user.service.js';
+import { mobile } from '../../shared/identity.js';
 import { db } from '../../db/index.js';
-import { users, otps, instructorProfiles } from '../../db/schema/index.js';
-import { eq, and, gt, gte, sql } from 'drizzle-orm';
+import { users, otps } from '../../db/schema/index.js';
+import { eq, isNull, and, gt, gte, sql } from 'drizzle-orm';
 import { generateOTP, getOTPExpiry, sendSMS } from '../../utils/otp.js';
 import { comparePassword } from '../../utils/hash.js';
 import { FastifyInstance, FastifyReply } from 'fastify';
@@ -9,6 +11,7 @@ export class AuthService {
   constructor(private fastify: FastifyInstance) { }
 
   async sendOtp(phone: string) {
+    phone = mobile(phone);
     // Clean old OTPs for this phone
     await db
       .delete(otps)
@@ -50,6 +53,7 @@ export class AuthService {
   }
 
   async verifyOtp(phone: string, code: string, reply: FastifyReply) {
+    phone = mobile(phone);
     const existingOtp = await db
       .select()
       .from(otps)
@@ -76,32 +80,20 @@ export class AuthService {
       };
     }
 
-    // Mark OTP as used
-    await db
-      .update(otps)
-      .set({ isUsed: true })
-      .where(eq(otps.id, existingOtp[0].id));
+    const consumed = await db.update(otps).set({ isUsed: true })
+      .where(and(eq(otps.id, existingOtp[0].id), eq(otps.isUsed, false))).returning({ id: otps.id });
+    if (!consumed.length) return { success: false, error: 'Invalid code' };
 
-    // Find or create user
-    let user = await db
-      .select()
-      .from(users)
-      .where(eq(users.phone, phone))
-      .limit(1);
-
-    let isNewUser = false;
-    if (!user.length) {
-      isNewUser = true;
-      const [newUser] = await db
-        .insert(users)
-        .values({
-          phone,
-          name: phone,
-          role: 'student',
-        })
-        .returning();
-      user = [newUser];
-    }
+    const now = new Date();
+    const registered = await db.insert(users)
+      .values({ phone, phoneVerifiedAt: now, lastLoginAt: now })
+      .onConflictDoNothing({ target: users.phone }).returning();
+    const isNewUser = registered.length > 0;
+    const user = isNewUser ? registered : await db.update(users)
+      .set({ lastLoginAt: now, phoneVerifiedAt: now })
+      .where(and(eq(users.phone, phone), eq(users.status, 'active'), isNull(users.deletedAt)))
+      .returning();
+    if (!user.length) return { success: false, error: 'Account unavailable' };
 
     const token = this.fastify.jwt.sign({
       id: user[0].id,
@@ -124,6 +116,8 @@ export class AuthService {
         user: {
           id: user[0].id,
           name: user[0].name,
+          firstName: user[0].firstName,
+          lastName: user[0].lastName,
           phone: user[0].phone,
           role: user[0].role,
           email: user[0].email || undefined,
@@ -135,6 +129,7 @@ export class AuthService {
   }
 
   async login(phone: string, password: string, reply: FastifyReply) {
+    phone = mobile(phone);
     const [user] = await db
       .select()
       .from(users)
@@ -148,10 +143,10 @@ export class AuthService {
       };
     }
 
-    if (user.role === 'student') {
+    if (user.role !== 'admin' || user.deletedAt || user.status !== 'active') {
       return {
         success: false,
-        error: 'This login method is for instructors and admins only',
+        error: 'This login method is for admins only',
       };
     }
 
@@ -163,6 +158,7 @@ export class AuthService {
       };
     }
 
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
     const token = this.fastify.jwt.sign({
       id: user.id,
       phone: user.phone,
@@ -184,6 +180,8 @@ export class AuthService {
         user: {
           id: user.id,
           name: user.name,
+          firstName: user.firstName,
+          lastName: user.lastName,
           phone: user.phone,
           role: user.role,
           email: user.email || undefined,
@@ -199,32 +197,6 @@ export class AuthService {
   }
 
   async getMe(userId: string) {
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (!user) {
-      return { success: false, error: 'User not found' };
-    }
-
-    let profile = null;
-    if (user.role === 'instructor') {
-      [profile] = await db
-        .select()
-        .from(instructorProfiles)
-        .where(eq(instructorProfiles.userId, userId))
-        .limit(1);
-    }
-
-    return {
-      success: true,
-      data: {
-        ...user,
-        password: undefined,
-        instructorProfile: profile || undefined,
-      },
-    };
+    return new UserService().getUserById(userId);
   }
 }

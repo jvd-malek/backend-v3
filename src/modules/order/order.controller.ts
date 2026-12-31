@@ -51,6 +51,7 @@ export class OrderController {
         fromCart?: boolean;
         paymentMethod: 'zarinpal' | 'torobpay' | 'manual';
         couponCode?: string;
+        addressId?: string;
         useAccountAddress?: boolean;
         address?: string;
         postalCode?: string;

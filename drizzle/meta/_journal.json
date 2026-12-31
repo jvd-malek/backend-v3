@@ -57,6 +57,13 @@
       "when": 1798695118731,
       "tag": "0007_shared_standards",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798707815465,
+      "tag": "0008_accounts",
+      "breakpoints": true
     }
   ]
 }

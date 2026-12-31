@@ -37,25 +37,19 @@ export class UserController {
             updateData = request.body as Record<string, any>;
         }
 
-        const result = await this.userService.updateUser(targetId, updateData);
-        return reply.send(result);
-    }
-
-    async updateRole(request: FastifyRequest<{ Params: { id: string }; Body: { role: 'student' | 'instructor' | 'admin' } }>, reply: FastifyReply) {
-        const result = await this.userService.updateRole(request.params.id, request.body.role);
-        if (!result.success) return reply.status(404).send(result);
-        return reply.send(result);
-    }
-
-    async updateInstructorProfile(request: FastifyRequest<{ Params: { id: string }; Body: { resume?: string; instagram?: string; telegram?: string; website?: string; specialties?: string[] } }>, reply: FastifyReply) {
-        const user = request.user;
-        const targetId = request.params.id;
-
-        if (user.role !== 'admin' && user.id !== targetId) {
-            return reply.status(403).send({ success: false, error: 'Forbidden' });
+        if (!updateData || typeof updateData !== 'object' ||
+            ['firstName', 'lastName', 'email', 'bio', 'pushToken', 'avatar'].some(key =>
+                updateData[key] != null && (typeof updateData[key] !== 'string' ||
+                updateData[key].length > (key === 'avatar' ? 500 : key === 'bio' || key === 'pushToken' ? 10000 : 255))) ||
+            (updateData.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(updateData.email.trim()))) {
+            return reply.code(400).send({ success: false, error: 'Invalid profile' });
         }
-
-        const result = await this.userService.updateInstructorProfile(targetId, request.body);
-        return reply.send(result);
+        if (updateData.isEmailSubscribed !== undefined) {
+            if (![true, false, 'true', 'false'].includes(updateData.isEmailSubscribed)) return reply.code(400).send({ success: false });
+            updateData.isEmailSubscribed = String(updateData.isEmailSubscribed) === 'true';
+        }
+        const result = await this.userService.updateUser(targetId, updateData);
+        return reply.code(result.success ? 200 : 404).send(result);
     }
+
 }

@@ -612,8 +612,6 @@ export class CourseService {
             instructor: {
                 id: users.id,
                 name: users.name,
-                phone: users.phone,
-                email: users.email,
                 avatar: users.avatar,
                 bio: users.bio,
             },
@@ -637,7 +635,7 @@ export class CourseService {
         const [profile] = await db
             .select()
             .from(instructorProfiles)
-            .where(eq(instructorProfiles.userId, course.instructor.id))
+            .where(and(eq(instructorProfiles.userId, course.instructor.id), eq(instructorProfiles.isPublished, true)))
             .limit(1);
 
         // ── دریافت فصل‌ها، جلسات، پیشرفت و جلسه معرفی ──
@@ -716,8 +714,6 @@ export class CourseService {
             instructor: {
                 id: users.id,
                 name: users.name,
-                phone: users.phone,
-                email: users.email,
                 avatar: users.avatar,
                 bio: users.bio,
             },
@@ -741,7 +737,7 @@ export class CourseService {
         const [profile] = await db
             .select()
             .from(instructorProfiles)
-            .where(eq(instructorProfiles.userId, course.instructor.id))
+            .where(and(eq(instructorProfiles.userId, course.instructor.id), eq(instructorProfiles.isPublished, true)))
             .limit(1);
 
         // ── دریافت فصل‌ها، جلسات، پیشرفت و جلسه معرفی ──

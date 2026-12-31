@@ -317,8 +317,6 @@ export class WorkshopService {
         instructor: {
           id: users.id,
           name: users.name,
-          phone: users.phone,
-          email: users.email,
           avatar: users.avatar,
           bio: users.bio,
         },
@@ -338,7 +336,7 @@ export class WorkshopService {
       const [profileData] = await db
         .select()
         .from(instructorProfiles)
-        .where(eq(instructorProfiles.userId, workshop.instructor.id))
+        .where(and(eq(instructorProfiles.userId, workshop.instructor.id), eq(instructorProfiles.isPublished, true)))
         .limit(1);
       profile = profileData;
     }
@@ -410,8 +408,6 @@ export class WorkshopService {
         instructor: {
           id: users.id,
           name: users.name,
-          phone: users.phone,
-          email: users.email,
           avatar: users.avatar,
           bio: users.bio,
         },
@@ -431,7 +427,7 @@ export class WorkshopService {
       const [profileData] = await db
         .select()
         .from(instructorProfiles)
-        .where(eq(instructorProfiles.userId, workshop.instructor.id))
+        .where(and(eq(instructorProfiles.userId, workshop.instructor.id), eq(instructorProfiles.isPublished, true)))
         .limit(1);
       profile = profileData;
     }

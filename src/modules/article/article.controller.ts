@@ -60,7 +60,7 @@ export class ArticleController {
     async create(request: FastifyRequest, reply: FastifyReply) {
         const user = request.user;
 
-        if (user.role !== 'instructor' && user.role !== 'admin') {
+        if (user.role !== 'admin') {
             return reply.status(403).send({ success: false, error: 'Forbidden' });
         }
 

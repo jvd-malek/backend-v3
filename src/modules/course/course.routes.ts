@@ -59,14 +59,14 @@ export async function courseRoutes(fastify: FastifyInstance) {
     // ── ایجاد فصل (ادمین/مدرس) ──
     fastify.post(
         '/:courseId/chapters',
-        { preHandler: [verifyJWT] as any, schema: { tags: ['Chapters'] } },
+        { preHandler: [verifyJWT, isAdmin] as any, schema: { tags: ['Chapters'] } },
         controller.createChapter.bind(controller) as any
     );
 
     // ── بروزرسانی فصل (ادمین/مدرس) ──
     fastify.patch(
         '/chapters/:chapterId',
-        { preHandler: [verifyJWT] as any, schema: { tags: ['Chapters'] } },
+        { preHandler: [verifyJWT, isAdmin] as any, schema: { tags: ['Chapters'] } },
         controller.updateChapter.bind(controller) as any
     );
 
